@@ -19,12 +19,18 @@ Singleton {
         brightnessDownProcess.running = true
     }
 
-    Timer {
-        interval: 1000
+    // React immediately to kernel backlight uevents (keypresses, hypridle, brightnessctl).
+    Process {
+        id: backlightMonitor
         running: true
-        repeat: true
-        triggeredOnStart: false
-        onTriggered: getBrightnessProcess.running = true
+        command: ["stdbuf", "-oL", "udevadm", "monitor", "--udev", "--subsystem-match=backlight"]
+        stdout: SplitParser {
+            onRead: (line) => {
+                if (line.includes("change")) {
+                    getBrightnessProcess.running = true
+                }
+            }
+        }
     }
 
     Process {
