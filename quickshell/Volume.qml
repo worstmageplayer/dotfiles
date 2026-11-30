@@ -19,7 +19,7 @@ Singleton {
 
     Process {
         id: volumeUpProcess
-        command: ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "1%+"]
+        command: ["wpctl", "set-volume", "-l", "1", "@DEFAULT_AUDIO_SINK@", "1%+"]
     }
 
     Process {
