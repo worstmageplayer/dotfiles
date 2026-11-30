@@ -25,7 +25,7 @@ Singleton {
     )
     property int mouseBatteryPercent: mouseBattery ? Math.round(mouseBattery.percentage * 100) : 0
     property string mouseBatteryText: {
-        if (mouseBattery.length < 1)
+        if (!mouseBattery)
             return "󰍾"
         else
             return "󰍽 " + mouseBatteryPercent + "%"

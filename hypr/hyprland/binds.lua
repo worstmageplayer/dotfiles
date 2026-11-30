@@ -1,16 +1,17 @@
 local terminal    = "kitty"
 local menu        = "rofi -show drun -no-history -matching fuzzy -drun-match-fields name -no-tokenize"
-local firefox     = "firefox --kiosk --new-window"
+-- Keep kiosk apps in their own profile so normal LibreWolf stays in browser mode.
+local webapps     = "librewolf -P webapps --name librewolf-webapps --kiosk --new-window"
 local mainMod = "SUPER" -- Sets "Windows" key as main modifier
-local function firefoxApp(name, url)
+local function librewolfApp(name, url)
   local windows = hl.get_windows({})
 
   for _, w in ipairs(windows) do
     local title = (w.title)
     local class = (w.class)
 
-    if class:lower() == "firefox" then
-      title = title:match("^(.-)%s*— Mozilla Firefox") or title
+    if class:lower() == "librewolf-webapps" then
+      title = title:match("^(.-)%s*— LibreWolf") or title
       if title:lower():find("%f[%w]" .. name .. "%f[%W]") then
         hl.dispatch(hl.dsp.focus({ workspace = w.workspace }))
         hl.dispatch(hl.dsp.focus({ window = w }))
@@ -20,7 +21,7 @@ local function firefoxApp(name, url)
     end
   end
 
-  hl.dispatch(hl.dsp.exec_cmd(firefox .. url))
+  hl.dispatch(hl.dsp.exec_cmd(webapps .. " " .. url))
 end
 
 local function focusOrSwap(name, cmd)
@@ -46,29 +47,23 @@ hl.bind(mainMod .. " + C", hl.dsp.window.close())
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("nautilus"))
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ action = "toggle" }))
 hl.bind(mainMod .. " + I", function ()
-  firefoxApp("whatsapp", " web.whatsapp.com")
+  librewolfApp("whatsapp", "web.whatsapp.com")
 end)
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"))
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("librewolf"))
 hl.bind(mainMod .. " + O", function ()
-  firefoxApp("discord", " discord.com/channels/@me")
+  librewolfApp("discord", "discord.com/channels/@me")
 end)
 hl.bind(mainMod .. " + P", function ()
-  firefoxApp("instagram", " instagram.com/direct/inbox")
+  librewolfApp("instagram", "instagram.com/direct/inbox")
 end)
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
-hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("/home/shawn/dotfiles/scripts/screenshot.sh"))
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("~/dotfiles/scripts/screenshot.sh"))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("killall -SIGUSR1 waybar"))
 hl.bind(mainMod .. " + X", function ()
-  firefoxApp("x", " x.com")
+  librewolfApp("x", "x.com")
 end)
 hl.bind(mainMod .. " + space", hl.dsp.exec_cmd(menu))
-
-hl.bind("ALT + Tab", function()
-    hl.dispatch(hl.dsp.window.cycle_next())
-    hl.dispatch(hl.dsp.window.bring_to_top())
-end)
 
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
 hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }))

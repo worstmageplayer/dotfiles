@@ -1,7 +1,6 @@
 // https://quickshell.org/docs/v0.3.0/types/
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 
@@ -14,12 +13,16 @@ PanelWindow {
     implicitHeight: 28
     color: Theme.colBg
 
+    // Left and right sides only; the clock is a sibling below,
+    // pinned to the true middle of the bar.
     RowLayout {
-        anchors { fill: parent; margins: 6 }
+        anchors { fill: parent; margins: 2 }
         spacing: 16
 
         RowLayout {
             id: leftSide
+            Layout.fillWidth: true
+            Layout.fillHeight: true
             Layout.leftMargin: 4
             spacing: 6
             // Workspaces
@@ -36,6 +39,7 @@ PanelWindow {
                     property bool isActive: Hyprland.focusedWorkspace?.id === (index + 1)
                     text: isActive ? "\uf444" : "\uf4c3"
                     color: Theme.colFg
+                    verticalAlignment: Text.AlignVCenter
                     font { family: Theme.fontFamily; pixelSize: Theme.fontSize }
 
                     MouseArea {
@@ -46,39 +50,10 @@ PanelWindow {
             }
         }
 
-
-        // Clock
-        Text {
-            id: clockBar
-            property int formatIndex: 0
-
-            text: {
-                if (formatIndex === 0) return Clock.time
-                if (formatIndex === 1) return Clock.date
-                return Clock.day
-            }
-            anchors { centerIn: parent }
-            color: Theme.colFg
-            font {
-                family: Theme.fontFamily
-                pixelSize: Theme.fontSize
-                bold: true
-            }
-            MouseArea {
-                anchors { fill: parent }
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onClicked: (mouse) => {
-                    Clock.clockUpdate()
-                    if (mouse.button == Qt.LeftButton)
-                    clockBar.formatIndex = (clockBar.formatIndex + 1) % 3;
-                    else
-                    clockBar.formatIndex = (clockBar.formatIndex + 2) % 3;
-                }
-            }
-        }
-
         RowLayout {
             id: rightSide
+            Layout.fillWidth: true
+            Layout.fillHeight: true
             Layout.rightMargin: 4
             Layout.alignment: Qt.AlignRight
             spacing: 16
@@ -87,6 +62,7 @@ PanelWindow {
                 id: brightnessBar
                 text: Brightness.brightnessText
                 color: Theme.colFg
+                verticalAlignment: Text.AlignVCenter
                 font {
                     family: Theme.fontFamily
                     pixelSize: Theme.fontSize
@@ -110,6 +86,7 @@ PanelWindow {
                 id: volumeBar
                 text: Volume.volumeText
                 color: Theme.colFg
+                verticalAlignment: Text.AlignVCenter
                 font {
                     family: Theme.fontFamily
                     pixelSize: Theme.fontSize
@@ -135,6 +112,7 @@ PanelWindow {
                 property bool hovered: false
                 text: (Battery.mouseBatteryText && hovered) ? Battery.mouseBatteryText : Battery.batteryText
                 color: Theme.colFg
+                verticalAlignment: Text.AlignVCenter
                 font {
                     family: Theme.fontFamily
                     pixelSize: Theme.fontSize
@@ -157,6 +135,7 @@ PanelWindow {
                 id: powerBar
                 text: ""
                 color: Theme.colFg
+                verticalAlignment: Text.AlignVCenter
                 font {
                     family: Theme.fontFamily
                     pixelSize: Theme.fontSize - 2
@@ -178,5 +157,34 @@ PanelWindow {
 
         }
     }
-}
 
+    // Clock: direct child of the bar, so centerIn is legal here.
+    Text {
+        id: clockBar
+        property int formatIndex: 0
+
+        text: {
+            if (formatIndex === 0) return Clock.time
+            if (formatIndex === 1) return Clock.date
+            return Clock.day
+        }
+        anchors { centerIn: parent }
+        color: Theme.colFg
+        font {
+            family: Theme.fontFamily
+            pixelSize: Theme.fontSize
+            bold: true
+        }
+        MouseArea {
+            anchors { fill: parent }
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: (mouse) => {
+                Clock.clockUpdate()
+                if (mouse.button == Qt.LeftButton)
+                clockBar.formatIndex = (clockBar.formatIndex + 1) % 3;
+                else
+                clockBar.formatIndex = (clockBar.formatIndex + 2) % 3;
+            }
+        }
+    }
+}

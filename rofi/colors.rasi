@@ -1,5 +1,4 @@
-// !!! GENERATED FILE — DO NOT EDIT !!!
-// Regenerate with: scripts/theme.py
+// Theme colors from palette/TEMPLATE.md (active flavour in palette/ACTIVE).
 * {
     background:             #18182511;
     foreground:             #cdd6f4;

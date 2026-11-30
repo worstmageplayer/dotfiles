@@ -1,4 +1,4 @@
-export PATH=~/dotfiles/scripts/:$PATH
+export PATH="$HOME/dotfiles/scripts:$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
 export LC_ALL=en_US.UTF-8
 autoload -U colors && colors
 
@@ -27,7 +27,3 @@ command_not_found_handler() {
   command="$1"
   echo "Command '$command' not found!" | cowsay -f actually
 }
-export PATH="$HOME/.local/bin:$PATH"
-
-# opencode
-export PATH=/home/shawn/.opencode/bin:$PATH

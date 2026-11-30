@@ -19,6 +19,8 @@ map("n", "<leader>?", function()
     return a:lower() < b:lower()
   end)
 
+  if #results == 0 then return end
+
   local width = math.max(unpack(vim.tbl_map(function(line) return #line end, results))) + 4
   local height = math.min(#results, 30)
 
@@ -173,9 +175,9 @@ map('n', 'N', [[Nzzzv]], opts(""))
 -- Paste over selection without yanking it
 map('v', 'p', [["_dP]], opts("Paste over selection without yanking it"))
 
--- Move selected lines up/down in visual mode
-map('v', 'J', ":m '>+1<CR>gv=gv", opts("Move selected lines up"))
-map('v', 'K', ":m '<-2<CR>gv=gv", opts("Move selected lines down"))
+-- Move selected lines down/up in visual mode
+map('v', 'J', ":m '>+1<CR>gv=gv", opts("Move selected lines down"))
+map('v', 'K', ":m '<-2<CR>gv=gv", opts("Move selected lines up"))
 
 -- Join lines without moving the cursor
 map('n', 'J', "mzJ`z", opts("Join lines without moving the cursor"))
@@ -224,6 +226,6 @@ map("v", "<leader>{", "<Esc> `>a}<Esc> `<i{<Esc>", opts("Surround selection in c
 map("v", "<leader>[", "<Esc> `>a]<Esc> `<i[<Esc>", opts("Surround selection in square brackets"))
 map("v", "<leader><", "<Esc> `>a><Esc> `<i<<Esc>", opts("Surround selection in angle brackets"))
 
---fzf-lua
-local fzf = require("fzf-lua")
-map("n", "<leader>fl", fzf.files, opts("fzf find"))
+map("n", "<leader>fl", function()
+  require("fzf-lua").files()
+end, opts("fzf find"))

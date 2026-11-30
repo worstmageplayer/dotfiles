@@ -13,7 +13,6 @@ dkms
 efibootmgr
 exfat-utils
 feh
-firefox
 gamescope
 git
 grim
