@@ -13,6 +13,17 @@ PanelWindow {
     implicitHeight: 28
     color: Theme.colBg
 
+    // Fixed slot width for icon + percentage modules so width changes never shift neighbors.
+    TextMetrics {
+        id: moduleMetrics
+        font {
+            family: Theme.fontFamily
+            pixelSize: Theme.fontSize
+            bold: true
+        }
+        text: "󰁹 100%"
+    }
+
     // Left and right sides only; the clock is a sibling below,
     // pinned to the true middle of the bar.
     RowLayout {
@@ -60,8 +71,10 @@ PanelWindow {
             // Brightness
             Text {
                 id: brightnessBar
+                Layout.preferredWidth: Math.ceil(moduleMetrics.width)
                 text: Brightness.brightnessText
                 color: Theme.colFg
+                horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 font {
                     family: Theme.fontFamily
@@ -84,8 +97,10 @@ PanelWindow {
             // Volume
             Text {
                 id: volumeBar
+                Layout.preferredWidth: Math.ceil(moduleMetrics.width)
                 text: Volume.volumeText
                 color: Theme.colFg
+                horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 font {
                     family: Theme.fontFamily
@@ -109,9 +124,11 @@ PanelWindow {
             // Battery
             Text {
                 id: batteryBar
+                Layout.preferredWidth: Math.ceil(moduleMetrics.width)
                 property bool hovered: false
                 text: (Battery.mouseBatteryText && hovered) ? Battery.mouseBatteryText : Battery.batteryText
                 color: Theme.colFg
+                horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 font {
                     family: Theme.fontFamily
