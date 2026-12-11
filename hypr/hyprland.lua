@@ -49,6 +49,7 @@ hl.on("hyprland.start", function ()
   hl.exec_cmd("sh -c 'hyprpm reload -n && hyprctl reload'")
   hl.exec_cmd("hyprpaper & quickshell & hypridle")
   hl.exec_cmd("systemctl --user start hyprpolkitagent")
+  hl.exec_cmd("protonvpn-app")
 end)
 
 -----------------------
@@ -258,4 +259,20 @@ hl.window_rule({
 hl.layer_rule({
   match = { namespace = "selection" },
   no_anim = true
+})
+
+hl.window_rule({
+    name = "gamescope",
+    match = { class = "^(gamescope)$" },
+    fullscreen = true,
+    no_anim = true,
+    border_size = 0,
+})
+
+hl.window_rule({
+    name = "protonvpn-special",
+    match = { class = "^(proton[.]vpn[.]app[.]gtk|protonvpn)$" },
+    workspace = "special:magic silent",
+    float = true,
+    center = true,
 })
