@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Hyprland
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 
 import "./"
 
@@ -35,27 +36,91 @@ PanelWindow {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.leftMargin: 4
-            spacing: 6
+            spacing: 0
+            // Special workspace
+            Item {
+                id: specialBar
+                property bool isActive: Hyprland.focusedMonitor?.lastIpcObject?.specialWorkspace?.name === "special:magic"
+                property bool hovered: false
+                property color dotColor: hovered ? Theme.colHov : Theme.colFg
+                implicitWidth: 24
+                Layout.fillHeight: true
+
+                Connections {
+                    target: Hyprland
+                    function onRawEvent(event) {
+                        if (event.name === "activespecial") {
+                            specialBar.isActive = event.data.split(",")[0] === "special:magic"
+                        } else if (event.name === "activespecialv2") {
+                            specialBar.isActive = event.data.split(",")[1] === "special:magic"
+                        }
+                    }
+                }
+
+                Shape {
+                    anchors.centerIn: parent
+                    width: 14
+                    height: 14
+                    preferredRendererType: Shape.CurveRenderer
+                    antialiasing: true
+
+                    ShapePath {
+                        strokeColor: specialBar.dotColor
+                        strokeWidth: 1.5
+                        joinStyle: ShapePath.RoundJoin
+                        fillColor: specialBar.isActive ? specialBar.dotColor : "transparent"
+                        startX: 7
+                        startY: 1
+                        PathQuad { x: 13; y: 7; controlX: 8.5; controlY: 5.5 }
+                        PathQuad { x: 7; y: 13; controlX: 8.5; controlY: 8.5 }
+                        PathQuad { x: 1; y: 7; controlX: 5.5; controlY: 8.5 }
+                        PathQuad { x: 7; y: 1; controlX: 5.5; controlY: 5.5 }
+                    }
+                }
+
+                MouseArea {
+                    anchors { fill: parent }
+                    hoverEnabled: true
+                    onClicked: Hyprland.dispatch('hl.dsp.workspace.toggle_special("magic")')
+                    onEntered: specialBar.hovered = true
+                    onExited: specialBar.hovered = false
+                }
+            }
+
             // Workspaces
             Repeater {
                 property int largestWorkspaceIndex: Math.max(0, ...Hyprland.workspaces.values.map(w => w.id))
                 property int activeWorkspaceIndex: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 0
                 property int workspaceCount: Math.max(largestWorkspaceIndex, activeWorkspaceIndex)
                 model: workspaceCount
-                Text {
+                Item {
                     id: wsBar
                     required property int index
                     property int wsId: index + 1
                     property var ws: Hyprland.workspaces.values.find(w => w.id === index + 1)
                     property bool isActive: Hyprland.focusedWorkspace?.id === (index + 1)
-                    text: isActive ? "\uf444" : "\uf4c3"
-                    color: Theme.colFg
-                    verticalAlignment: Text.AlignVCenter
-                    font { family: Theme.fontFamily; pixelSize: Theme.fontSize }
+                    property bool hovered: false
+                    property color dotColor: hovered ? Theme.colHov : Theme.colFg
+                    implicitWidth: 24
+                    Layout.fillHeight: true
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 10
+                        height: 10
+                        radius: width / 2
+                        color: wsBar.isActive ? wsBar.dotColor : "transparent"
+                        border.color: wsBar.dotColor
+                        border.width: 1.5
+                        antialiasing: true
+                    }
 
                     MouseArea {
                         anchors { fill: parent }
+                        hoverEnabled: true
                         onClicked: Hyprland.dispatch(`hl.dsp.focus({workspace = '${wsBar.wsId}'})`)
+                        onEntered: wsBar.hovered = true
+                        onExited: wsBar.hovered = false
                     }
                 }
             }
@@ -68,6 +133,61 @@ PanelWindow {
             Layout.rightMargin: 4
             Layout.alignment: Qt.AlignRight
             spacing: 16
+            // VPN
+            RowLayout {
+                id: vpnBar
+                visible: Network.vpnConnected
+                spacing: 6
+                Layout.alignment: Qt.AlignVCenter
+
+                Rectangle {
+                    color: "transparent"
+                    border.color: Theme.colFg
+                    border.width: 1.5
+                    radius: 4
+                    implicitWidth: vpnBadgeText.implicitWidth + 8
+                    implicitHeight: vpnBadgeText.implicitHeight + 2
+                    Layout.alignment: Qt.AlignVCenter
+
+                    Text {
+                        id: vpnBadgeText
+                        anchors.centerIn: parent
+                        text: "VPN"
+                        color: Theme.colFg
+                        font {
+                            family: Theme.fontFamily
+                            pixelSize: Theme.fontSize - 6
+                            bold: true
+                        }
+                    }
+                }
+
+                Text {
+                    text: Network.vpnName
+                    color: Theme.colFg
+                    verticalAlignment: Text.AlignVCenter
+                    Layout.alignment: Qt.AlignVCenter
+                    font {
+                        family: Theme.fontFamily
+                        pixelSize: Theme.fontSize
+                        bold: true
+                    }
+                }
+            }
+
+            // Wi-Fi
+            Text {
+                id: wifiBar
+                text: Network.wifiText
+                color: Theme.colFg
+                verticalAlignment: Text.AlignVCenter
+                font {
+                    family: Theme.fontFamily
+                    pixelSize: Theme.fontSize
+                    bold: true
+                }
+            }
+
             // Brightness
             Text {
                 id: brightnessBar
@@ -110,6 +230,7 @@ PanelWindow {
 
                 MouseArea {
                     anchors.fill: parent
+                    hoverEnabled: true
                     onWheel: (event) => {
                         if (event.angleDelta.y > 0) {
                             Volume.volumeUp()
@@ -118,6 +239,8 @@ PanelWindow {
                         }
                     }
                     onClicked: Volume.volumeMute()
+                    onEntered: volumeBar.color = Theme.colHov
+                    onExited: volumeBar.color = Theme.colFg
                 }
             }
 
@@ -194,6 +317,7 @@ PanelWindow {
         }
         MouseArea {
             anchors { fill: parent }
+            hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: (mouse) => {
                 Clock.clockUpdate()
@@ -202,6 +326,8 @@ PanelWindow {
                 else
                 clockBar.formatIndex = (clockBar.formatIndex + 2) % 3;
             }
+            onEntered: clockBar.color = Theme.colHov
+            onExited: clockBar.color = Theme.colFg
         }
     }
 }
