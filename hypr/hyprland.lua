@@ -11,7 +11,7 @@
 require("hyprland.animations")
 require("hyprland.binds")
 require("hyprland.environmentVariables")
-require("hyprland.hyprglass")
+require("hyprland.shader")
 
 -- Theme colors from palette/TEMPLATE.md.
 local theme = require("hyprland.theme")
