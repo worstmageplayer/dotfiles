@@ -35,7 +35,19 @@ hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("~/dotfiles/scripts/screenshot.sh"))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + W", function ()
-  hl.dispatch(hl.dsp.exec_cmd(terminal, { workspace = "special:magic", float = true }))
+  local rules = { workspace = "special:magic", float = true, center = true }
+  local mon = hl.get_active_monitor()
+  if mon then
+    local scale = (mon.scale and mon.scale > 0) and mon.scale or 1
+    local res = mon.reserved or {}
+    local usableW = (mon.width / scale) - (res[1] or 0) - (res[3] or 0)
+    local usableH = (mon.height / scale) - (res[2] or 0) - (res[4] or 0)
+    rules.size = math.floor(usableW * 0.88) .. " " .. math.floor(usableH * 0.88)
+  else
+    rules.size = "88% 88%"
+  end
+
+  hl.dispatch(hl.dsp.exec_cmd(terminal, rules))
   local activeSpecial = hl.get_active_special_workspace()
   if not activeSpecial or activeSpecial.name ~= "special:magic" then
     hl.dispatch(hl.dsp.workspace.toggle_special("magic"))
