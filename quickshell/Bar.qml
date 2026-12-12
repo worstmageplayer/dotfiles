@@ -59,8 +59,8 @@ PanelWindow {
 
                 Shape {
                     anchors.centerIn: parent
-                    width: 14
-                    height: 14
+                    width: 12
+                    height: 12
                     preferredRendererType: Shape.CurveRenderer
                     antialiasing: true
 
@@ -69,12 +69,12 @@ PanelWindow {
                         strokeWidth: 1.5
                         joinStyle: ShapePath.RoundJoin
                         fillColor: specialBar.isActive ? specialBar.dotColor : "transparent"
-                        startX: 7
-                        startY: 1
-                        PathQuad { x: 13; y: 7; controlX: 8.5; controlY: 5.5 }
-                        PathQuad { x: 7; y: 13; controlX: 8.5; controlY: 8.5 }
-                        PathQuad { x: 1; y: 7; controlX: 5.5; controlY: 8.5 }
-                        PathQuad { x: 7; y: 1; controlX: 5.5; controlY: 5.5 }
+                        startX: 6
+                        startY: 0.75
+                        PathQuad { x: 11.25; y: 6; controlX: 7.31; controlY: 4.69 }
+                        PathQuad { x: 6; y: 11.25; controlX: 7.31; controlY: 7.31 }
+                        PathQuad { x: 0.75; y: 6; controlX: 4.69; controlY: 7.31 }
+                        PathQuad { x: 6; y: 0.75; controlX: 4.69; controlY: 4.69 }
                     }
                 }
 
