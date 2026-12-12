@@ -1,29 +1,7 @@
+local webapps     = require("hyprland.webapps")
 local terminal    = "kitty"
 local menu        = "rofi -show drun -no-history -matching fuzzy -drun-match-fields name -no-tokenize"
--- Keep kiosk apps in their own profile so normal LibreWolf stays in browser mode.
-local webapps     = "librewolf -P webapps --name librewolf-webapps --kiosk --new-window"
 local mainMod = "SUPER" -- Sets "Windows" key as main modifier
-local function librewolfApp(name, url)
-  local windows = hl.get_windows({})
-
-  for _, w in ipairs(windows) do
-    local title = (w.title)
-    local class = (w.class)
-
-    if class:lower() == "librewolf-webapps" then
-      title = title:match("^(.-)%s*— LibreWolf") or title
-      if title:lower():find("%f[%w]" .. name .. "%f[%W]") then
-        hl.dispatch(hl.dsp.focus({ workspace = w.workspace }))
-        hl.dispatch(hl.dsp.focus({ window = w }))
-        hl.dispatch(hl.dsp.window.bring_to_top())
-        return
-      end
-    end
-  end
-
-  hl.dispatch(hl.dsp.exec_cmd(webapps .. " " .. url))
-end
-
 local function focusOrSwap(name, cmd)
   local windows = hl.get_windows({})
 
@@ -40,23 +18,19 @@ local function focusOrSwap(name, cmd)
 
   hl.dispatch(hl.dsp.exec_cmd(cmd))
 end
+for _, app in ipairs(webapps) do
+  hl.bind(mainMod .. " + " .. app.key, function ()
+    focusOrSwap(app.class, app.cmd)
+  end)
+end
 hl.bind(mainMod .. " + B", function ()
   focusOrSwap("zen", "zen-browser")
 end)
 hl.bind(mainMod .. " + C", hl.dsp.window.close())
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("nautilus"))
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ action = "toggle" }))
-hl.bind(mainMod .. " + I", function ()
-  librewolfApp("whatsapp", "web.whatsapp.com")
-end)
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"))
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("librewolf"))
-hl.bind(mainMod .. " + O", function ()
-  librewolfApp("discord", "discord.com/channels/@me")
-end)
-hl.bind(mainMod .. " + P", function ()
-  librewolfApp("instagram", "instagram.com/direct/inbox")
-end)
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("~/dotfiles/scripts/screenshot.sh"))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
@@ -66,9 +40,6 @@ hl.bind(mainMod .. " + W", function ()
   if not activeSpecial or activeSpecial.name ~= "special:magic" then
     hl.dispatch(hl.dsp.workspace.toggle_special("magic"))
   end
-end)
-hl.bind(mainMod .. " + X", function ()
-  librewolfApp("x", "x.com")
 end)
 hl.bind(mainMod .. " + space", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + grave", hl.dsp.workspace.toggle_special("magic"))

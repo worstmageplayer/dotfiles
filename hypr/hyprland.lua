@@ -227,12 +227,6 @@ hl.window_rule({
 })
 
 hl.window_rule({
-  match = { class = "^librewolf-webapps$" },
-  workspace = "4 silent",
-  fullscreen_state = "0 2",
-})
-
-hl.window_rule({
     match  = { class = "kitty" },
     opacity = "1.0 0.8",
 })
