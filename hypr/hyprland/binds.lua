@@ -1,6 +1,6 @@
 local webapps     = require("hyprland.webapps")
 local terminal    = "kitty"
-local menu        = "rofi -show drun -no-history -matching fuzzy -drun-match-fields name -no-tokenize"
+local menu        = "qs ipc call launcher toggle"
 local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 local function focusOrSwap(name, cmd)
   local windows = hl.get_windows({})

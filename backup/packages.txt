@@ -54,7 +54,6 @@ pipewire-pulse
 qt5-wayland
 qt6-wayland
 ripgrep
-rofi
 rust-analyzer
 rustup
 sbctl

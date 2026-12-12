@@ -11,8 +11,8 @@ When switching or updating the theme, update `palette/ACTIVE`, read `palette/<fl
 
 | Role | Palette Token | Usage |
 | :--- | :--- | :--- |
-| Primary background | `base` | Bar background, glass tint base |
-| Surface / overlay background | `mantle` | Launcher (`rofi`) background (with low alpha) |
+| Primary background | `base` | Glass tint (`window_tint`, launcher glass mask tint) |
+| Surface / bar background | `mantle` | Quickshell bar background (`colBg`) |
 | Primary foreground | `text` | Main text, icons |
 | Accent | `lavender` | Active borders, hover states, selected highlights |
 | Muted / placeholder | `overlay0` | Inactive borders, input placeholders |
@@ -24,10 +24,11 @@ When switching or updating the theme, update `palette/ACTIVE`, read `palette/<fl
 
 ## Themed Consumers
 
-- **`quickshell/Theme.qml`** — Bar colors (`colBg`, `colFg`, `colHov`).
+- **`quickshell/Theme.qml`** — Bar & launcher UI colors (`colBg`, `colFg`, `colHov`).
+- **`quickshell/launcher/LauncherGlass.qml`** — Launcher glass mask `tint` (`vec4` RGB based on `base`).
 - **`hypr/hyprland/theme.lua`** — Active/inactive window borders and `glass_tint` (`0xRRGGBBAA` based on `base`).
+- **`hypr/hyprland/shader.lua`** — Window & launcher glass `window_tint` (`#RRGGBB` based on `base`).
 - **`hypr/hyprlock-colors.conf`** — Lock screen color variables (`$colLockOuter`, `$colLockCheck`, `$colLockFail`, `$colLockFont`).
   - *Gotcha*: Only define `$col*` variables here; never add a second `input-field` block (it creates a duplicate phantom widget).
-- **`rofi/colors.rasi`** — Rofi color variables imported by `rofi/theme.rasi`.
 - **`kitty/catppuccin.conf`** — Terminal theme (Catppuccin flavour).
 - **`nvim/lua/plugins/catppuccin.lua`** — Neovim `flavour` setting.

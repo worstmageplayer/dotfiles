@@ -255,6 +255,11 @@ hl.layer_rule({
   no_anim = true
 })
 
+hl.layer_rule({
+  match = { namespace = "^(qs-launcher|qs-launcher-glass)$" },
+  no_anim = true
+})
+
 hl.window_rule({
     name = "gamescope",
     match = { class = "^(gamescope)$" },
