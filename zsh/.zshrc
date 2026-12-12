@@ -1,29 +1,20 @@
-export PATH="$HOME/dotfiles/scripts:$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
+typeset -U path
+path=($HOME/dotfiles/scripts $HOME/.local/bin $HOME/.opencode/bin $path)
 export LC_ALL=en_US.UTF-8
-autoload -U colors && colors
-
-typeset -A color
-color[dir]="%{%F{111}%}"
-color[icon]="%{%F{8}%}"
 
 typeset -g LAST_PROMPT_DIR=""
-typeset -g PROMPT_DIR_LINE=""
 
-function prompt_precmd() {
-    if [[ "$PWD" != "$LAST_PROMPT_DIR" ]]; then
+prompt_precmd() {
+    if [[ $PWD != $LAST_PROMPT_DIR ]]; then
         LAST_PROMPT_DIR=$PWD
-        PROMPT_DIR_LINE="${color[icon]}%{%G%} ${color[dir]}%B${PWD}%b%{%f%}
-"
+        PROMPT=$'%F{8}%1{%} %F{111}%B%/%b%f\n%F{red} %1{%} %f'
     else
-        PROMPT_DIR_LINE=""
+        PROMPT='%F{red} %1{%} %f'
     fi
-
-    PROMPT="${PROMPT_DIR_LINE}%{$fg[red]%} %{%G%} %{$reset_color%}"
 }
-
 precmd_functions+=(prompt_precmd)
 
 command_not_found_handler() {
-  command="$1"
-  echo "Command '$command' not found!" | cowsay -f actually
+    print "Command '$1' not found!" | cowsay -f actually
+    return 127
 }
