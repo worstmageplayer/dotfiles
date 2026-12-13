@@ -32,6 +32,8 @@ PanelWindow {
     property real blend: 0
     property real reveal: 0
     property real grow: 0
+    property real winH: 0
+    property bool idle: false
 
     readonly property PwNode sink: Pipewire.defaultAudioSink
     readonly property PwNode source: Pipewire.defaultAudioSource
@@ -50,7 +52,7 @@ PanelWindow {
         right: true
     }
     margins.top: ph
-    implicitHeight: gap + cardH + 48
+    implicitHeight: gap + winH + 48
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "qs-mixer"
@@ -60,8 +62,12 @@ PanelWindow {
     }
 
     onCardHChanged: {
-        if (cardOn)
+        if (cardH > winH)
+            winH = cardH;
+        if (cardOn) {
             sp.ch.t = cardH;
+            idle = false;
+        }
     }
 
     PwObjectTracker {
@@ -75,7 +81,7 @@ PanelWindow {
     }
 
     FrameAnimation {
-        running: root.cardVis
+        running: root.cardVis && !root.idle
         onTriggered: root.step(frameTime)
     }
 
@@ -127,9 +133,11 @@ PanelWindow {
             sp.cj.v = 0;
             wasConn = false;
             rowsAt = clock;
+            winH = cardH;
         }
         cardOn = true;
         cardVis = true;
+        idle = false;
         sp.cw.t = cardW;
         sp.ch.t = cardH;
         sp.cy.t = ph / 2 + gap;
@@ -140,6 +148,7 @@ PanelWindow {
         if (!cardOn)
             return;
         cardOn = false;
+        idle = false;
         sp.cw.t = cardW * 0.86;
         sp.ch.t = ph * 0.7;
         sp.cy.t = -ph * 0.3;
@@ -210,14 +219,19 @@ PanelWindow {
         const ctop = pcy + sp.cy.x;
 
         cardGeo = Qt.vector4d(cardX, ctop + ch / 2, cw, ch);
-        blend = Math.max(0, bl);
+        blend = Math.max(0, bl) * clamp01((ctop + ch) / gap);
         reveal = u;
         grow = clamp01((ch - 20) / ((cardH - 20) || 1));
+
+        if (cardH < winH && Math.abs(sp.ch.x - cardH) < 1)
+            winH = cardH;
+        if (cardOn && clock - rowsAt > 0.5 + 0.024 * (micBase + 1) && Object.values(sp).every(s => Math.abs(s.x - s.t) < 0.05 && Math.abs(s.v) < 0.05))
+            idle = true;
     }
 
     ShaderEffect {
         anchors.fill: parent
-        visible: root.cardVis && status === ShaderEffect.Compiled
+        visible: root.cardVis
         fragmentShader: Qt.resolvedUrl("launcher/shaders/launcher_mask.frag.qsb?mixer=1")
 
         property vector2d area: Qt.vector2d(width, height)
@@ -283,7 +297,9 @@ PanelWindow {
                 }
 
                 Repeater {
-                    model: root.sinks
+                    model: ScriptModel {
+                        values: root.sinks
+                    }
 
                     Device {
                         required property var modelData
@@ -315,7 +331,9 @@ PanelWindow {
                 }
 
                 Repeater {
-                    model: root.streams
+                    model: ScriptModel {
+                        values: root.streams
+                    }
 
                     Channel {
                         required property var modelData
@@ -483,14 +501,19 @@ PanelWindow {
                     anchors.bottomMargin: -6
                     hoverEnabled: true
                     cursorShape: Qt.SizeHorCursor
+                    property real wheelAcc: 0
                     onPressed: mouse => chan.setVolume(mouse.x / width)
                     onPositionChanged: mouse => {
                         if (pressed)
                             chan.setVolume(mouse.x / width);
                     }
                     onWheel: wheel => {
-                        if (wheel.angleDelta.y !== 0)
-                            chan.setVolume(chan.vol + (wheel.angleDelta.y > 0 ? 0.02 : -0.02));
+                        wheelAcc += wheel.angleDelta.y;
+                        const steps = Math.trunc(wheelAcc / 120);
+                        if (steps !== 0) {
+                            wheelAcc -= steps * 120;
+                            chan.setVolume(chan.vol + steps * 0.02);
+                        }
                     }
                 }
             }

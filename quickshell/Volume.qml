@@ -7,8 +7,8 @@ import Quickshell.Services.Pipewire
 Singleton {
     PwObjectTracker { objects: [ Pipewire.defaultAudioSink ] }
 
-    property int volumeValue: Math.round(Pipewire.defaultAudioSink.audio.volume * 100)
-    property var volumeMuted: Pipewire.defaultAudioSink.audio.muted
+    property int volumeValue: Math.round((Pipewire.defaultAudioSink?.audio?.volume ?? 0) * 100)
+    property bool volumeMuted: Pipewire.defaultAudioSink?.audio?.muted ?? false
     property string volumeIcon: {
         if (volumeMuted) return "\ueee8"
         if (volumeValue === 0) return "\uf026"

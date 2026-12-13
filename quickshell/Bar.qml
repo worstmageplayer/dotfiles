@@ -14,6 +14,11 @@ PanelWindow {
     implicitHeight: 28
     color: Theme.colBg
 
+    MouseArea {
+        anchors.fill: parent
+        onClicked: mixer.close()
+    }
+
     // Fixed slot width for icon + percentage modules so width changes never shift neighbors.
     TextMetrics {
         id: moduleMetrics
