@@ -28,7 +28,12 @@ PanelWindow {
     property bool wasConn: false
     property real clock: 0
     property real rowsAt: 0
+    property real rowsReady: -1
+    property real moduleX: 0
     property real cardX: 0
+    property real curRadius: cardRadius
+    property real curPower: cardPower
+    property bool openingFromClosed: false
     property var sp: makeSprings()
     property vector4d cardGeo: Qt.vector4d(0, 0, 0, 0)
     property real blend: 0
@@ -64,6 +69,8 @@ PanelWindow {
             winH = cardH;
         if (cardOn) {
             sp.ch.t = cardH;
+            if (!openingFromClosed)
+                setDefaultSprings();
             if (syncHeightWhenOpen && Math.abs(sp.cy.x - sp.cy.t) < 1 && Math.abs(sp.cy.v) < 5) {
                 sp.ch.x = cardH;
                 sp.ch.v = 0;
@@ -98,12 +105,23 @@ PanelWindow {
         };
     }
 
+    function setDefaultSprings() {
+        sp.cw.k = 170;
+        sp.cw.c = 17;
+        sp.ch.k = 110;
+        sp.ch.c = 16;
+    }
+
     function clamp01(v) {
         return Math.max(0, Math.min(1, v));
     }
 
     function lineAp(vi) {
-        return cardOn ? clamp01((clock - rowsAt - 0.26 - Math.max(0, vi) * 0.024) / 0.18) : grow;
+        if (!cardOn)
+            return grow;
+        if (rowsReady < 0)
+            return 0;
+        return clamp01((clock - rowsReady - Math.max(0, vi) * 0.024) / 0.18);
     }
 
     function lineOpacity(vi) {
@@ -116,9 +134,13 @@ PanelWindow {
 
     function showCard() {
         if (!cardVis) {
-            sp.cw.x = cardW * 0.86;
-            sp.ch.x = ph * 0.7;
-            sp.cy.x = -ph * 0.3;
+            sp.cw.x = 24;
+            sp.ch.x = 24;
+            sp.cy.x = -12;
+            sp.cw.k = 55;
+            sp.cw.c = 12;
+            sp.ch.k = 70;
+            sp.ch.c = 13;
             sp.cy.v = 0;
             sp.ch.v = 0;
             sp.cw.v = 0;
@@ -126,6 +148,8 @@ PanelWindow {
             sp.cj.v = 0;
             wasConn = false;
             rowsAt = clock;
+            rowsReady = -1;
+            openingFromClosed = true;
             winH = cardH;
         }
         cardOn = true;
@@ -141,7 +165,9 @@ PanelWindow {
         if (!cardOn)
             return;
         cardOn = false;
+        openingFromClosed = false;
         idle = false;
+        setDefaultSprings();
         sp.cw.t = cardW * 0.86;
         sp.ch.t = ph * 0.7;
         sp.cy.t = -ph * 0.3;
@@ -157,6 +183,7 @@ PanelWindow {
         isOpen = true;
         cardOpened();
         const p = target.mapToItem(null, target.width / 2, 0);
+        moduleX = p.x;
         cardX = Math.max(cardW / 2 + 8, Math.min(bar.width - cardW / 2 - 8, p.x));
         showCard();
         grab.active = true;
@@ -223,15 +250,30 @@ PanelWindow {
         const cw = Math.max(0, sp.cw.x - sp.cj.x * 1.6);
         const ch = Math.max(0, sp.ch.x + sp.cj.x);
         const ctop = pcy + sp.cy.x;
+        const cx = Math.max(cw / 2 + 8, Math.min(bar.width - cw / 2 - 8, moduleX));
 
-        cardGeo = Qt.vector4d(cardX, ctop + ch / 2, cw, ch);
+        if (cardOn && rowsReady < 0 && clock - rowsAt >= 0.26 && cw >= cardW * 0.9)
+            rowsReady = clock;
+
+        const m = Math.min(cw, ch);
+        const span = Math.max(1, Math.min(160, Math.min(cardW, cardH) - 2 * cardRadius));
+        const q = clamp01((m - 2 * cardRadius) / span);
+        curRadius = m / 2 * (1 - q) + cardRadius * q;
+        curPower = 2 + q;
+
+        cardGeo = Qt.vector4d(cx, ctop + ch / 2, cw, ch);
         blend = Math.max(0, bl) * clamp01((ctop + ch) / gap);
         reveal = u;
         grow = clamp01((ch - 20) / ((cardH - 20) || 1));
 
+        if (cardOn && openingFromClosed && rowsReady >= 0 && Math.abs(sp.cw.x - sp.cw.t) < 1 && Math.abs(sp.ch.x - sp.ch.t) < 1 && Math.abs(sp.cy.x - sp.cy.t) < 1) {
+            openingFromClosed = false;
+            setDefaultSprings();
+        }
         if (cardH < winH && Math.abs(sp.ch.x - cardH) < 1)
             winH = cardH;
-        if (cardOn && clock - rowsAt > 0.5 + 0.024 * (lastVi + 1) && Object.values(sp).every(s => Math.abs(s.x - s.t) < 0.05 && Math.abs(s.v) < 0.05))
+        const settled = Object.values(sp).every(s => Math.abs(s.x - s.t) < 0.05 && Math.abs(s.v) < 0.05);
+        if (cardOn && rowsReady >= 0 && clock - rowsReady > 0.24 + 0.024 * (lastVi + 1) && settled)
             idle = true;
     }
 
@@ -244,7 +286,7 @@ PanelWindow {
         property vector4d pill: Qt.vector4d(width / 2, root.pcy, width + root.ph * 8, root.ph)
         property vector4d card: root.cardGeo
         property vector4d sel: Qt.vector4d(0, 0, 0, 0)
-        property vector4d shape: Qt.vector4d(0, root.cardRadius, root.cardPower, 2)
+        property vector4d shape: Qt.vector4d(0, root.curRadius, root.curPower, 2)
         property vector4d f0: Qt.vector4d(0, 0, 0, 0)
         property vector4d f1: Qt.vector4d(0, 0, 0, 0)
         property vector4d f2: Qt.vector4d(0, 0, 0, 0)
@@ -280,7 +322,7 @@ PanelWindow {
 
         Column {
             id: content
-            x: (cardItem.width - root.cardW) / 2
+            x: (root.cardX - root.cardW / 2) - cardItem.x
             width: root.cardW
             topPadding: 6
             bottomPadding: 6
