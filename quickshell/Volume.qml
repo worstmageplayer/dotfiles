@@ -1,7 +1,6 @@
 pragma Singleton
 
 import Quickshell
-import Quickshell.Io
 import Quickshell.Services.Pipewire
 
 Singleton {
@@ -10,7 +9,6 @@ Singleton {
     property int volumeValue: Math.round((Pipewire.defaultAudioSink?.audio?.volume ?? 0) * 100)
     property bool volumeMuted: Pipewire.defaultAudioSink?.audio?.muted ?? false
     property string volumeIcon: iconFor(volumeValue, volumeMuted)
-    property string volumeText: volumeIcon + " " + volumeValue + "%"
 
     function iconFor(value, muted) {
         if (muted) return "\ueee8"
@@ -19,31 +17,19 @@ Singleton {
         return "\uf028"
     }
 
-    Process {
-        id: volumeUpProcess
-        command: ["wpctl", "set-volume", "-l", "1", "@DEFAULT_AUDIO_SINK@", "1%+"]
-    }
-
-    Process {
-        id: volumeDownProcess
-        command: ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "1%-"]
-    }
-
-    Process {
-        id: volumeMuteProcess
-        command: ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]
+    function stepVolume(delta) {
+        const audio = Pipewire.defaultAudioSink?.audio
+        if (!audio || isNaN(audio.volume))
+            return
+        const next = (Math.round(audio.volume * 100) + delta) / 100
+        audio.volume = delta > 0 ? Math.max(0, Math.min(1, next)) : Math.max(0, next)
     }
 
     function volumeUp() {
-        volumeUpProcess.running = true
+        stepVolume(1)
     }
 
     function volumeDown() {
-        volumeDownProcess.running = true
+        stepVolume(-1)
     }
-
-    function volumeMute() {
-        volumeMuteProcess.running = true
-    }
-
 }

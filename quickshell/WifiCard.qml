@@ -15,19 +15,21 @@ DropdownCard {
     lastVi: Network.wifiEnabled ? 1 + Math.max(1, Network.sortedNetworks.length) : 1
     syncHeightWhenOpen: true
 
-    onCardOpened: {
+    function clearDrawers() {
         expandedSsid = "";
         pwSsid = "";
         pwError = "";
+    }
+
+    onCardOpened: {
+        clearDrawers();
         pendingNet = null;
         openScanTimer.restart();
     }
 
     onCardClosed: {
         openScanTimer.stop();
-        expandedSsid = "";
-        pwSsid = "";
-        pwError = "";
+        clearDrawers();
         pendingNet = null;
         if (Network.wifiDevice)
             Network.wifiDevice.scannerEnabled = false;
@@ -97,41 +99,21 @@ DropdownCard {
             valueMuted: !Network.wifiEnabled
             subtitle: !Network.wifiEnabled ? "Click the icon to turn it on" : (Network.wifiConnected ? Network.wifiDetail : "Choose a network below")
             onIconClicked: {
-                root.expandedSsid = "";
-                root.pwSsid = "";
-                root.pwError = "";
+                root.clearDrawers();
                 Network.toggleWifi();
             }
         }
 
-        Text {
+        CardEmpty {
             visible: Network.wifiEnabled && Network.sortedNetworks.length === 0
-            x: 42
-            width: root.cardW - 32 - 42
-            height: 30
-            topPadding: 2
-            bottomPadding: 4
-            verticalAlignment: Text.AlignVCenter
+            card: root
+            vi: 2
             text: "Scanning for networks..."
-            color: Theme.colMuted
-            opacity: root.lineOpacity(2)
-            transform: Translate {
-                y: root.lineShift(2)
-            }
-            font {
-                family: Theme.fontFamily
-                pixelSize: 12
-                weight: Font.Medium
-            }
         }
 
-        Column {
+        CardList {
+            card: root
             visible: Network.wifiEnabled && Network.sortedNetworks.length > 0
-            width: root.cardW - 32
-            leftPadding: 38
-            topPadding: 2
-            bottomPadding: 4
-            spacing: 2
 
             Repeater {
                 model: ScriptModel {
@@ -155,15 +137,22 @@ DropdownCard {
                         label: netItem.modelData.name
                         active: netItem.modelData.connected
                         busy: netItem.busy
+                        status: {
+                            if (netItem.modelData.connected)
+                                return "connected";
+                            if (netItem.modelData.state === Net.ConnectionState.Connecting)
+                                return "connecting";
+                            if (netItem.modelData.known)
+                                return "saved";
+                            return "";
+                        }
                         onClicked: {
                             if (netItem.modelData.connected) {
                                 root.pwSsid = "";
                                 root.pwError = "";
                                 root.expandedSsid = root.expandedSsid === netItem.modelData.name ? "" : netItem.modelData.name;
                             } else if (netItem.modelData.known || !netItem.secured) {
-                                root.expandedSsid = "";
-                                root.pwSsid = "";
-                                root.pwError = "";
+                                root.clearDrawers();
                                 root.pendingWasKnown = netItem.modelData.known;
                                 root.pendingNet = netItem.modelData;
                                 netItem.modelData.connect();
@@ -174,66 +163,25 @@ DropdownCard {
                             }
                         }
 
-                        Text {
-                            visible: netItem.modelData.connected || netItem.modelData.state === Net.ConnectionState.Connecting || netItem.modelData.known
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: {
-                                if (netItem.modelData.connected)
-                                    return "connected";
-                                if (netItem.modelData.state === Net.ConnectionState.Connecting)
-                                    return "connecting";
-                                return "saved";
-                            }
-                            color: netItem.modelData.connected ? Theme.colSubtle : Theme.colMuted
-                            font {
-                                family: Theme.fontFamily
-                                pixelSize: 12
-                                weight: Font.Medium
-                            }
-                        }
-
-                        Text {
+                        UiText {
                             visible: netItem.secured
                             anchors.verticalCenter: parent.verticalCenter
                             text: "\udb80\udf3e"
                             color: Theme.colMuted
-                            font {
-                                family: Theme.fontFamily
-                                pixelSize: 13
-                            }
+                            font.pixelSize: 13
                         }
 
-                        Text {
+                        UiText {
                             anchors.verticalCenter: parent.verticalCenter
                             text: Network.iconForSignal(Math.round(netItem.modelData.signalStrength * 100))
                             color: Theme.colMuted
-                            font {
-                                family: Theme.fontFamily
-                                pixelSize: 13
-                            }
+                            font.pixelSize: 13
                         }
                     }
 
-                    Item {
-                        width: parent.width
-                        height: netItem.showActions ? actRow.implicitHeight : 0
-                        clip: true
-                        visible: height > 0.5
-                        opacity: netItem.showActions ? 1 : 0
-
-                        Behavior on height {
-                            NumberAnimation {
-                                duration: 220
-                                easing.type: Easing.OutCubic
-                            }
-                        }
-
-                        Behavior on opacity {
-                            NumberAnimation {
-                                duration: 160
-                                easing.type: Easing.OutCubic
-                            }
-                        }
+                    InlineDrawer {
+                        open: netItem.showActions
+                        contentHeight: actRow.implicitHeight
 
                         Row {
                             id: actRow
@@ -261,26 +209,18 @@ DropdownCard {
                         }
                     }
 
-                    Item {
+                    InlineDrawer {
                         id: pwDrawer
-                        width: parent.width
-                        height: netItem.showPw ? pwCol.implicitHeight : 0
-                        clip: true
-                        visible: height > 0.5
-                        opacity: netItem.showPw ? 1 : 0
+                        open: netItem.showPw
+                        contentHeight: pwCol.implicitHeight
 
-                        Behavior on height {
-                            NumberAnimation {
-                                duration: 220
-                                easing.type: Easing.OutCubic
-                            }
-                        }
-
-                        Behavior on opacity {
-                            NumberAnimation {
-                                duration: 160
-                                easing.type: Easing.OutCubic
-                            }
+                        function submitPw() {
+                            if (pwInput.text.length === 0)
+                                return;
+                            root.pwError = "";
+                            root.pendingWasKnown = false;
+                            root.pendingNet = netItem.modelData;
+                            netItem.modelData.connectWithPsk(pwInput.text);
                         }
 
                         Connections {
@@ -288,7 +228,12 @@ DropdownCard {
                             function onShowPwChanged() {
                                 if (netItem.showPw) {
                                     pwInput.text = "";
-                                    pwInput.forceActiveFocus();
+                                    Qt.callLater(() => {
+                                        if (netItem.showPw)
+                                            pwInput.forceActiveFocus();
+                                    });
+                                } else if (root.pwSsid.length === 0) {
+                                    root.focusCard();
                                 }
                             }
                         }
@@ -330,73 +275,39 @@ DropdownCard {
                                             pixelSize: 12
                                             weight: Font.Medium
                                         }
-                                        Keys.onReturnPressed: connectBtn.submit()
-                                        Keys.onEnterPressed: connectBtn.submit()
+                                        Keys.onReturnPressed: pwDrawer.submitPw()
+                                        Keys.onEnterPressed: pwDrawer.submitPw()
                                         Keys.onEscapePressed: {
                                             root.pwSsid = "";
                                             root.pwError = "";
                                         }
 
-                                        Text {
+                                        UiText {
                                             anchors.fill: parent
                                             verticalAlignment: Text.AlignVCenter
                                             visible: pwInput.text.length === 0
                                             text: "Password"
                                             color: Theme.colMuted
-                                            font: pwInput.font
+                                            font.weight: Font.Medium
                                         }
                                     }
                                 }
 
-                                Rectangle {
+                                ActionBtn {
                                     id: connectBtn
-                                    width: connectTxt.implicitWidth + 20
-                                    height: 28
-                                    radius: 8
-                                    color: connectArea.containsMouse ? Theme.fillHover : Theme.colHov
-
-                                    function submit() {
-                                        if (pwInput.text.length === 0)
-                                            return;
-                                        root.pwError = "";
-                                        root.pendingWasKnown = false;
-                                        root.pendingNet = netItem.modelData;
-                                        netItem.modelData.connectWithPsk(pwInput.text);
-                                    }
-
-                                    Text {
-                                        id: connectTxt
-                                        anchors.centerIn: parent
-                                        text: "Connect"
-                                        color: Theme.colBg
-                                        font {
-                                            family: Theme.fontFamily
-                                            pixelSize: 12
-                                            bold: true
-                                        }
-                                    }
-
-                                    MouseArea {
-                                        id: connectArea
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: connectBtn.submit()
-                                    }
+                                    label: "Connect"
+                                    primary: true
+                                    onClicked: pwDrawer.submitPw()
                                 }
                             }
 
-                            Text {
+                            UiText {
                                 visible: root.pwError.length > 0
                                 width: parent.width - 40
                                 text: root.pwError
                                 color: Theme.colRed
                                 wrapMode: Text.WordWrap
-                                font {
-                                    family: Theme.fontFamily
-                                    pixelSize: 12
-                                    weight: Font.Medium
-                                }
+                                font.weight: Font.Medium
                             }
                         }
                     }
@@ -405,34 +316,58 @@ DropdownCard {
         }
     }
 
+    component InlineDrawer: Item {
+        id: drawer
+        property bool open: false
+        property real contentHeight: 0
+
+        width: parent.width
+        height: drawer.open ? drawer.contentHeight : 0
+        clip: true
+        visible: drawer.open || height > 0.5
+        opacity: drawer.open ? 1 : 0
+
+        Behavior on height {
+            NumberAnimation {
+                duration: 220
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 160
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
+
     component ActionBtn: Rectangle {
         id: ab
         property string label: ""
         property bool danger: false
+        property bool primary: false
         signal clicked()
 
         width: abTxt.implicitWidth + 20
         height: 28
         radius: 8
-        color: abArea.containsMouse ? Theme.colSurfaceHi : Theme.colSurface
+        color: {
+            if (primary)
+                return abArea.containsMouse ? Theme.fillHover : Theme.colHov;
+            return abArea.containsMouse ? Theme.colSurfaceHi : Theme.colSurface;
+        }
 
-        Text {
+        UiText {
             id: abTxt
             anchors.centerIn: parent
             text: ab.label
-            color: ab.danger ? Theme.colRed : Theme.colFg
-            font {
-                family: Theme.fontFamily
-                pixelSize: 12
-                bold: true
-            }
+            color: ab.primary ? Theme.colBg : (ab.danger ? Theme.colRed : Theme.colFg)
+            font.bold: true
         }
 
-        MouseArea {
+        ClickArea {
             id: abArea
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
             onClicked: ab.clicked()
         }
     }

@@ -1,7 +1,6 @@
 pragma Singleton
 import QtQuick
 
-// Theme colors from palette/TEMPLATE.md (active flavour in palette/ACTIVE).
 QtObject {
     property color colBg: "#181825"
     property color colCrust: "#11111b"

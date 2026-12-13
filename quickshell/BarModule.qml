@@ -4,8 +4,9 @@ import "./"
 
 Item {
     id: mod
-    property bool clickable: false
-    property bool active: false
+    property var card: null
+    property bool clickable: card !== null
+    property bool active: card !== null && card.isOpen
     property bool dimmed: false
     default property alias contentData: innerRow.data
     signal clicked()
@@ -34,6 +35,8 @@ Item {
         hoverEnabled: mod.clickable
         cursorShape: mod.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: {
+            if (mod.card)
+                mod.card.toggle();
             if (mod.clickable)
                 mod.clicked();
         }

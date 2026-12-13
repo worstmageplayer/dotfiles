@@ -1,9 +1,7 @@
 pragma Singleton
 
 import Quickshell
-import Quickshell.Io
 import Quickshell.Bluetooth as Bt
-import QtQuick
 
 Singleton {
     id: root
@@ -37,12 +35,6 @@ Singleton {
     }
 
     function openBlueman() {
-        bluemanProc.running = false;
-        bluemanProc.running = true;
-    }
-
-    Process {
-        id: bluemanProc
-        command: ["blueman-manager"]
+        Quickshell.execDetached(["blueman-manager"]);
     }
 }

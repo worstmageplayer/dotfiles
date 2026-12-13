@@ -3,7 +3,6 @@ import Quickshell.Hyprland
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
-
 import "./"
 
 PanelWindow {
@@ -15,28 +14,9 @@ PanelWindow {
 
     property var activeCard: null
 
-    function closeActiveCard() {
-        if (activeCard) {
-            activeCard.close();
-            activeCard = null;
-        }
-    }
-
-    function toggleCard(card, anchor) {
-        if (activeCard === card && card.isOpen) {
-            card.close();
-            activeCard = null;
-        } else {
-            if (activeCard && activeCard !== card)
-                activeCard.close();
-            activeCard = card;
-            card.open(anchor);
-        }
-    }
-
     MouseArea {
         anchors.fill: parent
-        onClicked: root.closeActiveCard()
+        onClicked: root.activeCard?.close()
     }
 
     TextMetrics {
@@ -49,18 +29,7 @@ PanelWindow {
         }
         text: "100%"
     }
-
-    TextMetrics {
-        id: clockMetrics
-        font {
-            family: Theme.fontFamily
-            pixelSize: Theme.fontSize
-            bold: true
-            features: ({ "tnum": 1 })
-        }
-        text: "00:00"
-    }
-
+    TextMetrics { id: clockMetrics; font: pctMetrics.font; text: "00:00" }
     TextMetrics {
         id: volIconMetrics
         font {
@@ -70,16 +39,7 @@ PanelWindow {
         }
         text: "\uf028"
     }
-
-    TextMetrics {
-        id: btIconMetrics
-        font {
-            family: Theme.fontFamily
-            pixelSize: Theme.fontSize
-            bold: true
-        }
-        text: "\udb80\udcb1"
-    }
+    TextMetrics { id: btIconMetrics; font: volIconMetrics.font; text: "\udb80\udcb1" }
 
     RowLayout {
         anchors.fill: parent
@@ -95,8 +55,7 @@ PanelWindow {
             Item {
                 id: specialBar
                 property bool isActive: Hyprland.focusedMonitor?.lastIpcObject?.specialWorkspace?.name === "special:magic"
-                property bool hovered: false
-                property color dotColor: hovered ? Theme.colHov : Theme.colFg
+                readonly property color dotColor: specialArea.containsMouse ? Theme.colHov : Theme.colFg
                 implicitWidth: 24
                 Layout.fillHeight: true
 
@@ -104,9 +63,9 @@ PanelWindow {
                     target: Hyprland
                     function onRawEvent(event) {
                         if (event.name === "activespecial") {
-                            specialBar.isActive = event.data.split(",")[0] === "special:magic"
+                            specialBar.isActive = event.data.split(",")[0] === "special:magic";
                         } else if (event.name === "activespecialv2") {
-                            specialBar.isActive = event.data.split(",")[1] === "special:magic"
+                            specialBar.isActive = event.data.split(",")[1] === "special:magic";
                         }
                     }
                 }
@@ -132,13 +91,9 @@ PanelWindow {
                     }
                 }
 
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
+                ClickArea {
+                    id: specialArea
                     onClicked: Hyprland.dispatch('hl.dsp.workspace.toggle_special("magic")')
-                    onEntered: specialBar.hovered = true
-                    onExited: specialBar.hovered = false
                 }
             }
 
@@ -152,10 +107,8 @@ PanelWindow {
                     id: wsBar
                     required property int index
                     property int wsId: index + 1
-                    property var ws: Hyprland.workspaces.values.find(w => w.id === index + 1)
-                    property bool isActive: Hyprland.focusedWorkspace?.id === (index + 1)
-                    property bool hovered: false
-                    property color dotColor: hovered ? Theme.colHov : Theme.colFg
+                    property bool isActive: Hyprland.focusedWorkspace?.id === wsId
+                    readonly property color dotColor: wsArea.containsMouse ? Theme.colHov : Theme.colFg
                     implicitWidth: 24
                     Layout.fillHeight: true
 
@@ -170,13 +123,9 @@ PanelWindow {
                         antialiasing: true
                     }
 
-                    MouseArea {
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
+                    ClickArea {
+                        id: wsArea
                         onClicked: Hyprland.dispatch(`hl.dsp.focus({workspace = '${wsBar.wsId}'})`)
-                        onEntered: wsBar.hovered = true
-                        onExited: wsBar.hovered = false
                     }
                 }
             }
@@ -190,10 +139,8 @@ PanelWindow {
 
             BarModule {
                 id: vpnBar
-                clickable: true
-                active: vpnCard.isOpen
+                card: vpnCard
                 dimmed: !Network.vpnConnected
-                onClicked: root.toggleCard(vpnCard, vpnBar)
 
                 Rectangle {
                     color: "transparent"
@@ -204,94 +151,59 @@ PanelWindow {
                     implicitHeight: vpnBadgeText.implicitHeight + 4
                     anchors.verticalCenter: parent.verticalCenter
 
-                    Text {
+                    UiText {
                         id: vpnBadgeText
                         anchors.centerIn: parent
                         text: "VPN"
                         color: vpnBar.fgColor
-                        font {
-                            family: Theme.fontFamily
-                            pixelSize: 10
-                            weight: Font.ExtraBold
-                        }
+                        font.pixelSize: 10
+                        font.weight: Font.ExtraBold
                     }
                 }
 
-                Text {
+                BarText {
                     visible: Network.vpnConnected && Network.vpnName.length > 0
                     width: Math.min(implicitWidth, 120)
-                    anchors.verticalCenter: parent.verticalCenter
                     text: Network.vpnName
                     elide: Text.ElideRight
                     color: vpnBar.fgColor
-                    font {
-                        family: Theme.fontFamily
-                        pixelSize: Theme.fontSize
-                        bold: true
-                    }
                 }
             }
 
             BarModule {
                 id: wifiBar
-                clickable: true
-                active: wifiCard.isOpen
+                card: wifiCard
                 dimmed: !Network.wifiEnabled || !Network.wifiConnected
-                onClicked: root.toggleCard(wifiCard, wifiBar)
 
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
+                BarText {
                     text: Network.wifiIcon
                     color: wifiBar.fgColor
-                    font {
-                        family: Theme.fontFamily
-                        pixelSize: Theme.fontSize
-                        bold: true
-                    }
                 }
 
-                Text {
+                BarText {
                     visible: Network.wifiConnected && Network.wifiSsid.length > 0
                     width: Math.min(implicitWidth, 160)
-                    anchors.verticalCenter: parent.verticalCenter
                     text: Network.wifiSsid
                     elide: Text.ElideRight
                     color: wifiBar.fgColor
-                    font {
-                        family: Theme.fontFamily
-                        pixelSize: Theme.fontSize
-                        bold: true
-                    }
                 }
             }
 
             BarModule {
                 id: btBar
-                clickable: true
-                active: bluetoothCard.isOpen
+                card: bluetoothCard
                 dimmed: !BluetoothSvc.enabled
-                onClicked: root.toggleCard(bluetoothCard, btBar)
 
-                Item {
+                BarText {
                     width: Math.ceil(btIconMetrics.width)
-                    height: parent.height
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: BluetoothSvc.icon
-                        color: btBar.fgColor
-                        font {
-                            family: Theme.fontFamily
-                            pixelSize: Theme.fontSize
-                            bold: true
-                        }
-                    }
+                    horizontalAlignment: Text.AlignHCenter
+                    text: BluetoothSvc.icon
+                    color: btBar.fgColor
                 }
             }
 
             BarModule {
                 id: brightnessBar
-                clickable: false
                 onWheeled: delta => {
                     if (delta > 0)
                         Brightness.brightnessUp();
@@ -299,38 +211,24 @@ PanelWindow {
                         Brightness.brightnessDown();
                 }
 
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
+                BarText {
                     text: Brightness.brightnessIcon
                     color: brightnessBar.fgColor
-                    font {
-                        family: Theme.fontFamily
-                        pixelSize: Theme.fontSize
-                        bold: true
-                    }
                 }
 
-                Text {
+                BarText {
                     width: Math.ceil(pctMetrics.width)
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Brightness.brightnessPercent + "%"
                     horizontalAlignment: Text.AlignLeft
+                    tnum: true
+                    text: Brightness.brightnessPercent + "%"
                     color: brightnessBar.fgColor
-                    font {
-                        family: Theme.fontFamily
-                        pixelSize: Theme.fontSize
-                        bold: true
-                        features: ({ "tnum": 1 })
-                    }
                 }
             }
 
             BarModule {
                 id: volumeBar
-                clickable: true
-                active: mixer.isOpen
+                card: mixer
                 dimmed: Volume.volumeMuted
-                onClicked: root.toggleCard(mixer, volumeBar)
                 onWheeled: delta => {
                     if (delta > 0)
                         Volume.volumeUp();
@@ -338,185 +236,74 @@ PanelWindow {
                         Volume.volumeDown();
                 }
 
-                Item {
+                BarText {
                     width: Math.ceil(volIconMetrics.width)
-                    height: parent.height
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: Volume.volumeIcon
-                        color: volumeBar.fgColor
-                        font {
-                            family: Theme.fontFamily
-                            pixelSize: Theme.fontSize
-                            bold: true
-                        }
-                    }
+                    horizontalAlignment: Text.AlignHCenter
+                    text: Volume.volumeIcon
+                    color: volumeBar.fgColor
                 }
 
-                Text {
+                BarText {
                     width: Math.ceil(pctMetrics.width)
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Volume.volumeValue + "%"
                     horizontalAlignment: Text.AlignLeft
+                    tnum: true
+                    text: Volume.volumeValue + "%"
                     color: volumeBar.fgColor
-                    font {
-                        family: Theme.fontFamily
-                        pixelSize: Theme.fontSize
-                        bold: true
-                        features: ({ "tnum": 1 })
-                    }
                 }
             }
 
             BarModule {
                 id: batteryBar
-                clickable: true
-                active: batteryCard.isOpen
-                onClicked: root.toggleCard(batteryCard, batteryBar)
+                card: batteryCard
 
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
+                BarText {
                     text: Battery.batteryIcon
                     color: batteryBar.fgColor
-                    font {
-                        family: Theme.fontFamily
-                        pixelSize: Theme.fontSize
-                        bold: true
-                    }
                 }
 
-                Text {
+                BarText {
                     width: Math.ceil(pctMetrics.width)
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Battery.batteryValue + "%"
                     horizontalAlignment: Text.AlignLeft
+                    tnum: true
+                    text: Battery.batteryValue + "%"
                     color: batteryBar.fgColor
-                    font {
-                        family: Theme.fontFamily
-                        pixelSize: Theme.fontSize
-                        bold: true
-                        features: ({ "tnum": 1 })
-                    }
                 }
             }
 
             BarModule {
                 id: powerBar
-                clickable: true
-                active: powerCard.isOpen
-                onClicked: root.toggleCard(powerCard, powerBar)
+                card: powerCard
 
-                Text {
+                UiText {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "\uf011"
                     color: powerBar.fgColor
-                    font {
-                        family: Theme.fontFamily
-                        pixelSize: Theme.fontSize - 2
-                    }
+                    font.pixelSize: Theme.fontSize - 2
                 }
             }
         }
     }
 
-    Item {
+    BarModule {
         id: clockBar
         anchors.centerIn: parent
-        width: Math.ceil(clockMetrics.width) + 16
         height: root.implicitHeight
-        property bool hovered: clockArea.containsMouse
-        property bool active: clockCard.isOpen
-        readonly property color fgColor: (hovered || active) ? Theme.colHov : Theme.colFg
+        card: clockCard
 
-        Text {
-            anchors.centerIn: parent
+        BarText {
+            width: Math.ceil(clockMetrics.width)
+            horizontalAlignment: Text.AlignHCenter
+            tnum: true
             text: Clock.time
             color: clockBar.fgColor
-            font {
-                family: Theme.fontFamily
-                pixelSize: Theme.fontSize
-                bold: true
-                features: ({ "tnum": 1 })
-            }
-        }
-
-        MouseArea {
-            id: clockArea
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.toggleCard(clockCard, clockBar)
         }
     }
 
-    ClockCard {
-        id: clockCard
-        bar: root
-        anchorItem: clockBar
-        onCardClosed: {
-            if (root.activeCard === clockCard)
-                root.activeCard = null;
-        }
-    }
-
-    BluetoothCard {
-        id: bluetoothCard
-        bar: root
-        anchorItem: btBar
-        onCardClosed: {
-            if (root.activeCard === bluetoothCard)
-                root.activeCard = null;
-        }
-    }
-
-    VpnCard {
-        id: vpnCard
-        bar: root
-        anchorItem: vpnBar
-        onCardClosed: {
-            if (root.activeCard === vpnCard)
-                root.activeCard = null;
-        }
-    }
-
-    WifiCard {
-        id: wifiCard
-        bar: root
-        anchorItem: wifiBar
-        onCardClosed: {
-            if (root.activeCard === wifiCard)
-                root.activeCard = null;
-        }
-    }
-
-    BatteryCard {
-        id: batteryCard
-        bar: root
-        anchorItem: batteryBar
-        onCardClosed: {
-            if (root.activeCard === batteryCard)
-                root.activeCard = null;
-        }
-    }
-
-    PowerCard {
-        id: powerCard
-        bar: root
-        anchorItem: powerBar
-        onCardClosed: {
-            if (root.activeCard === powerCard)
-                root.activeCard = null;
-        }
-    }
-
-    Mixer {
-        id: mixer
-        bar: root
-        anchorItem: volumeBar
-        onCardClosed: {
-            if (root.activeCard === mixer)
-                root.activeCard = null;
-        }
-    }
+    ClockCard { id: clockCard; bar: root; anchorItem: clockBar }
+    BluetoothCard { id: bluetoothCard; bar: root; anchorItem: btBar }
+    VpnCard { id: vpnCard; bar: root; anchorItem: vpnBar }
+    WifiCard { id: wifiCard; bar: root; anchorItem: wifiBar }
+    BatteryCard { id: batteryCard; bar: root; anchorItem: batteryBar }
+    PowerCard { id: powerCard; bar: root; anchorItem: powerBar }
+    Mixer { id: mixer; bar: root; anchorItem: volumeBar }
 }

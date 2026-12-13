@@ -1,10 +1,8 @@
 import QtQuick
 import "./"
 
-Rectangle {
+CardRow {
     id: root
-    required property var card
-    property int vi: 0
     property string icon: ""
     property string label: ""
     property string confirmLabel: ""
@@ -17,12 +15,6 @@ Rectangle {
     width: card.cardW - 32 + 8
     x: -4
     height: 40
-    radius: 10
-    color: !confirming && area.containsMouse ? Theme.colSurface : "transparent"
-    opacity: card.lineOpacity(vi)
-    transform: Translate {
-        y: card.lineShift(vi)
-    }
 
     function resetConfirm() {
         drainAnim.stop();
@@ -33,12 +25,18 @@ Rectangle {
     }
 
     Rectangle {
+        anchors.fill: parent
+        radius: 10
+        color: !root.confirming && area.containsMouse ? Theme.colSurface : "transparent"
+    }
+
+    Rectangle {
         id: drainBar
         visible: root.confirming
         x: 0
         y: 0
         height: root.height
-        radius: root.radius
+        radius: 10
         color: Theme.colRedBg
         transformOrigin: Item.Center
         width: 0
@@ -81,7 +79,7 @@ Rectangle {
         }
     }
 
-    Text {
+    UiText {
         x: 0
         width: root.height
         height: root.height
@@ -89,10 +87,7 @@ Rectangle {
         verticalAlignment: Text.AlignVCenter
         text: root.icon
         color: root.confirming ? Theme.colRed : (area.containsMouse ? Theme.colFg : Theme.colText2)
-        font {
-            family: Theme.fontFamily
-            pixelSize: 18
-        }
+        font.pixelSize: 18
     }
 
     Item {
@@ -108,19 +103,15 @@ Rectangle {
             height: parent.height
             clip: true
 
-            Text {
+            UiText {
                 x: -labelArea.splitX
                 width: labelArea.width
                 height: parent.height
                 verticalAlignment: Text.AlignVCenter
                 text: root.label
                 elide: Text.ElideRight
-                color: Theme.colFg
-                font {
-                    family: Theme.fontFamily
-                    pixelSize: 13
-                    bold: true
-                }
+                font.pixelSize: 13
+                font.bold: true
             }
         }
 
@@ -131,24 +122,21 @@ Rectangle {
             height: parent.height
             clip: true
 
-            Text {
+            UiText {
                 x: 0
                 width: labelArea.width
                 height: parent.height
                 verticalAlignment: Text.AlignVCenter
-                text: root.confirmLabel.length > 0 ? root.confirmLabel : root.label
+                text: root.confirmLabel.length > 0 ? root.confirmLabel : (root.needsConfirm ? "Click again to " + root.label.toLowerCase() : root.label)
                 elide: Text.ElideRight
                 color: Theme.colRed
-                font {
-                    family: Theme.fontFamily
-                    pixelSize: 13
-                    bold: true
-                }
+                font.pixelSize: 13
+                font.bold: true
             }
         }
     }
 
-    Text {
+    UiText {
         id: valText
         visible: root.value.length > 0 && !root.confirming
         anchors.right: parent.right
@@ -156,18 +144,11 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         text: root.value
         color: Theme.colSubtle
-        font {
-            family: Theme.fontFamily
-            pixelSize: 12
-            weight: Font.Medium
-        }
+        font.weight: Font.Medium
     }
 
-    MouseArea {
+    ClickArea {
         id: area
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
         onClicked: {
             if (!root.needsConfirm || root.confirming) {
                 root.resetConfirm();

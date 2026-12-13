@@ -1,24 +1,23 @@
 import QtQuick
 import "./"
 
-Rectangle {
+CardRow {
     id: root
-    required property var card
-    property int vi: 0
     property string label: ""
+    property string status: ""
     property bool active: false
     property bool busy: false
     property string leadingGlyph: ""
-    default property alias rightData: rightRow.data
+    default property alias rightData: rightExtra.data
     signal clicked()
 
     width: card.cardW - 32 - 38
     height: 30
-    radius: 8
-    color: area.containsMouse ? Theme.colSurface : "transparent"
-    opacity: card.lineOpacity(vi)
-    transform: Translate {
-        y: card.lineShift(vi)
+
+    Rectangle {
+        anchors.fill: parent
+        radius: 8
+        color: area.containsMouse ? Theme.colSurface : "transparent"
     }
 
     Item {
@@ -72,30 +71,22 @@ Rectangle {
             }
         }
 
-        Text {
+        UiText {
             visible: root.leadingGlyph.length > 0
             anchors.centerIn: parent
             text: root.leadingGlyph
             color: Theme.colSubtle
-            font {
-                family: Theme.fontFamily
-                pixelSize: 12
-            }
         }
     }
 
-    Text {
+    UiText {
         x: 32
         width: Math.max(0, parent.width - 32 - 8 - (rightRow.width > 0 ? rightRow.width + 10 : 0))
         anchors.verticalCenter: parent.verticalCenter
         text: root.label
         elide: Text.ElideRight
         color: root.active ? Theme.colFg : Theme.colText2
-        font {
-            family: Theme.fontFamily
-            pixelSize: 12
-            bold: true
-        }
+        font.bold: true
     }
 
     Row {
@@ -104,13 +95,26 @@ Rectangle {
         anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter
         spacing: 8
+
+        UiText {
+            visible: root.status.length > 0
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.status
+            color: root.active ? Theme.colSubtle : Theme.colMuted
+            font.weight: Font.Medium
+            tnum: true
+        }
+
+        Row {
+            id: rightExtra
+            visible: children.length > 0
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
+        }
     }
 
-    MouseArea {
+    ClickArea {
         id: area
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
     }
 }

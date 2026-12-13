@@ -43,13 +43,9 @@ DropdownCard {
             onIconClicked: BluetoothSvc.toggleAdapter()
         }
 
-        Column {
+        CardList {
+            card: root
             visible: BluetoothSvc.enabled
-            width: root.cardW - 32
-            leftPadding: 38
-            topPadding: 2
-            bottomPadding: 4
-            spacing: 2
 
             Repeater {
                 model: ScriptModel {
@@ -65,6 +61,15 @@ DropdownCard {
                     card: root
                     vi: 2 + index
                     label: modelData.name || modelData.deviceName || modelData.address
+                    status: {
+                        if (connecting)
+                            return "connecting";
+                        if (disconnecting)
+                            return "disconnecting";
+                        if (modelData.batteryAvailable)
+                            return Math.round(modelData.battery * 100) + "%";
+                        return "";
+                    }
                     active: modelData.connected
                     busy: connecting || disconnecting
                     onClicked: {
@@ -72,25 +77,6 @@ DropdownCard {
                             modelData.disconnect();
                         else
                             modelData.connect();
-                    }
-
-                    Text {
-                        visible: devRow.connecting || devRow.disconnecting || devRow.modelData.batteryAvailable
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: {
-                            if (devRow.connecting)
-                                return "connecting";
-                            if (devRow.disconnecting)
-                                return "disconnecting";
-                            return Math.round(devRow.modelData.battery * 100) + "%";
-                        }
-                        color: devRow.modelData.connected ? Theme.colSubtle : Theme.colMuted
-                        font {
-                            family: Theme.fontFamily
-                            pixelSize: 12
-                            weight: Font.Medium
-                            features: ({ "tnum": 1 })
-                        }
                     }
                 }
             }

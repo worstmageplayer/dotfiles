@@ -19,7 +19,6 @@ DropdownCard {
             card: root
             vi: 1
             iconInteractive: Network.vpnConnected
-            iconActive: Network.vpnConnected
             label: Network.vpnConnected ? Network.vpnName : "Not connected"
             subtitle: Network.vpnConnected ? ("Proton VPN · " + (Network.vpnProtocol || "VPN")) : ""
             onIconClicked: Network.disconnectVpn()
@@ -33,67 +32,36 @@ DropdownCard {
                 width: badgeTxt.implicitWidth + 6
                 height: badgeTxt.implicitHeight + 4
 
-                Text {
+                UiText {
                     id: badgeTxt
                     anchors.centerIn: parent
                     text: "VPN"
                     color: Network.vpnConnected ? Theme.colHov : Theme.colText2
-                    font {
-                        family: Theme.fontFamily
-                        pixelSize: 9
-                        weight: Font.ExtraBold
-                    }
+                    font.pixelSize: 9
+                    font.weight: Font.ExtraBold
                 }
             }
         }
 
-        Text {
+        CardEmpty {
             visible: !Network.vpnConnected
-            x: 42
-            width: root.cardW - 32 - 42
-            height: 30
-            topPadding: 2
-            bottomPadding: 4
-            verticalAlignment: Text.AlignVCenter
+            card: root
+            vi: 2
             text: "No saved connections"
-            color: Theme.colMuted
-            opacity: root.lineOpacity(2)
-            transform: Translate {
-                y: root.lineShift(2)
-            }
-            font {
-                family: Theme.fontFamily
-                pixelSize: 12
-                weight: Font.Medium
-            }
         }
 
-        Column {
-            width: root.cardW - 32
-            leftPadding: 38
-            topPadding: 2
-            bottomPadding: 4
-            spacing: 2
+        CardList {
+            card: root
 
             CardListRow {
                 visible: Network.vpnConnected
                 card: root
                 vi: 2
                 label: Network.vpnName
+                status: Network.vpnBusy ? "disconnecting" : "connected"
                 active: true
                 busy: Network.vpnBusy
                 onClicked: Network.disconnectVpn()
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Network.vpnBusy ? "disconnecting" : "connected"
-                    color: Theme.colSubtle
-                    font {
-                        family: Theme.fontFamily
-                        pixelSize: 12
-                        weight: Font.Medium
-                    }
-                }
             }
 
             CardListRow {

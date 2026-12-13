@@ -2,7 +2,6 @@ pragma Singleton
 
 import Quickshell
 import Quickshell.Io
-import Quickshell.Hyprland
 import Quickshell.Networking
 import QtQuick
 
@@ -98,8 +97,7 @@ Singleton {
     }
 
     function openProtonVpn() {
-        protonLaunchProc.running = false;
-        protonLaunchProc.running = true;
+        Quickshell.execDetached(["sh", "-c", "pgrep -f protonvpn-app >/dev/null || nohup protonvpn-app >/dev/null 2>&1 & hyprctl monitors -j | grep -q '\"special:magic\"' || hyprctl dispatch 'hl.dsp.workspace.toggle_special(\"magic\")'"]);
     }
 
     Timer {
@@ -196,10 +194,5 @@ Singleton {
     Process {
         id: vpnDownProc
         onExited: root.refreshVpn()
-    }
-
-    Process {
-        id: protonLaunchProc
-        command: ["sh", "-c", "pgrep -f protonvpn-app >/dev/null || nohup protonvpn-app >/dev/null 2>&1 & hyprctl monitors -j | grep -q '\"special:magic\"' || hyprctl dispatch 'hl.dsp.workspace.toggle_special(\"magic\")'"]
     }
 }

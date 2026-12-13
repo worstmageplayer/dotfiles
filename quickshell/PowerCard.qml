@@ -4,19 +4,18 @@ import "./"
 DropdownCard {
     id: root
 
+    property var activeConfirm: null
     lastVi: 6
 
-    function clearConfirms(exceptRow) {
-        if (logoutRow !== exceptRow)
-            logoutRow.resetConfirm();
-        if (rebootRow !== exceptRow)
-            rebootRow.resetConfirm();
-        if (shutdownRow !== exceptRow)
-            shutdownRow.resetConfirm();
+    function clearConfirm() {
+        if (activeConfirm) {
+            activeConfirm.resetConfirm();
+            activeConfirm = null;
+        }
     }
 
-    onCardOpened: clearConfirms(null)
-    onCardClosed: clearConfirms(null)
+    onCardOpened: clearConfirm()
+    onCardClosed: clearConfirm()
 
     CardSection {
         card: root
@@ -31,30 +30,19 @@ DropdownCard {
             width: root.cardW - 32
             spacing: 2
 
-            CardActionRow {
-                card: root
+            PowerRow {
                 vi: 1
                 icon: "\udb80\udf3e"
                 label: "Lock"
-                onTriggered: {
-                    root.close();
-                    Power.lock();
-                }
+                onPerform: Power.lock()
             }
 
-            CardActionRow {
-                id: logoutRow
-                card: root
+            PowerRow {
                 vi: 2
                 icon: "\udb80\udf43"
                 label: "Log out"
-                confirmLabel: "Click again to log out"
                 needsConfirm: true
-                onConfirmStarted: root.clearConfirms(logoutRow)
-                onTriggered: {
-                    root.close();
-                    Power.logout();
-                }
+                onPerform: Power.logout()
             }
         }
     }
@@ -73,46 +61,49 @@ DropdownCard {
             width: root.cardW - 32
             spacing: 2
 
-            CardActionRow {
-                card: root
+            PowerRow {
                 vi: 4
                 icon: "\udb82\udd04"
                 label: "Suspend"
-                onTriggered: {
-                    root.close();
-                    Power.suspend();
-                }
+                onPerform: Power.suspend()
             }
 
-            CardActionRow {
-                id: rebootRow
-                card: root
+            PowerRow {
                 vi: 5
                 icon: "\udb81\udf09"
                 label: "Reboot"
-                confirmLabel: "Click again to reboot"
                 needsConfirm: true
-                onConfirmStarted: root.clearConfirms(rebootRow)
-                onTriggered: {
-                    root.close();
-                    Power.reboot();
-                }
+                onPerform: Power.reboot()
             }
 
-            CardActionRow {
-                id: shutdownRow
-                card: root
+            PowerRow {
                 vi: 6
                 icon: "\uf011"
                 label: "Shut down"
-                confirmLabel: "Click again to shut down"
                 needsConfirm: true
-                onConfirmStarted: root.clearConfirms(shutdownRow)
-                onTriggered: {
-                    root.close();
-                    Power.poweroff();
-                }
+                onPerform: Power.poweroff()
             }
+        }
+    }
+
+    component PowerRow: CardActionRow {
+        id: pr
+        signal perform()
+
+        card: root
+        onConfirmStarted: {
+            if (root.activeConfirm && root.activeConfirm !== pr)
+                root.activeConfirm.resetConfirm();
+            root.activeConfirm = pr;
+        }
+        onConfirmingChanged: {
+            if (!confirming && root.activeConfirm === pr)
+                root.activeConfirm = null;
+        }
+        onTriggered: {
+            root.clearConfirm();
+            root.close();
+            pr.perform();
         }
     }
 }

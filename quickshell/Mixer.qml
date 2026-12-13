@@ -6,24 +6,19 @@ import "./"
 DropdownCard {
     id: root
 
-    property bool outputListOpen: false
-    property bool inputListOpen: false
-
     readonly property PwNode sink: Pipewire.defaultAudioSink
     readonly property PwNode source: Pipewire.defaultAudioSource
     readonly property var sinks: Pipewire.nodes.values.filter(n => n.audio && n.isSink && !n.isStream)
     readonly property var sources: Pipewire.nodes.values.filter(n => n.audio && !n.isSink && !n.isStream)
     readonly property var streams: Pipewire.nodes.values.filter(n => n.audio && n.isSink && n.isStream)
-    readonly property int outListCount: outputListOpen && sinks.length > 1 ? sinks.length : 0
-    readonly property int appsBase: 2 + outListCount
+    readonly property int appsBase: 2 + outSec.listCount
     readonly property int inputBase: appsBase + (streams.length > 0 ? streams.length + 1 : 0)
-    readonly property int inListCount: inputListOpen && sources.length > 1 ? sources.length : 0
 
-    lastVi: inputBase + (source !== null ? 1 + inListCount : 0)
+    lastVi: inputBase + (source !== null ? 1 + inSec.listCount : 0)
 
     onCardOpened: {
-        outputListOpen = false;
-        inputListOpen = false;
+        outSec.listOpen = false;
+        inSec.listOpen = false;
     }
 
     PwObjectTracker {
@@ -43,53 +38,14 @@ DropdownCard {
         return p["application.name"] || n.description || n.nickname || n.name || "";
     }
 
-    CardSection {
-        card: root
-
-        CardHeader {
-            card: root
-            text: "Output"
-            vi: 0
-        }
-
-        Channel {
-            node: root.sink
-            label: root.deviceLabel(root.sink)
-            kind: "output"
-            pickable: root.sinks.length > 1
-            expanded: root.outputListOpen
-            onToggled: root.outputListOpen = !root.outputListOpen
-            vi: 1
-        }
-
-        Column {
-            visible: root.outputListOpen && root.sinks.length > 1
-            width: root.cardW - 32
-            leftPadding: 38
-            topPadding: 2
-            bottomPadding: 4
-            spacing: 2
-
-            Repeater {
-                model: ScriptModel {
-                    values: root.sinks
-                }
-
-                CardListRow {
-                    required property var modelData
-                    required property int index
-                    card: root
-                    vi: 2 + index
-                    label: root.deviceLabel(modelData)
-                    active: root.sink !== null && modelData !== null && root.sink.id === modelData.id
-                    onClicked: {
-                        if (root.sink?.id !== modelData.id)
-                            Pipewire.preferredDefaultAudioSink = modelData;
-                        root.outputListOpen = false;
-                    }
-                }
-            }
-        }
+    DeviceSection {
+        id: outSec
+        title: "Output"
+        kind: "output"
+        currentNode: root.sink
+        nodes: root.sinks
+        baseVi: 0
+        onPicked: node => Pipewire.preferredDefaultAudioSink = node
     }
 
     CardSection {
@@ -121,51 +77,67 @@ DropdownCard {
         }
     }
 
-    CardSection {
-        card: root
+    DeviceSection {
+        id: inSec
         visible: root.source !== null
         showDivider: true
+        title: "Input"
+        kind: "input"
+        currentNode: root.source
+        nodes: root.sources
+        baseVi: root.inputBase
+        onPicked: node => Pipewire.preferredDefaultAudioSource = node
+    }
+
+    component DeviceSection: CardSection {
+        id: sec
+        property string title: ""
+        property string kind: "output"
+        property PwNode currentNode: null
+        property var nodes: []
+        property int baseVi: 0
+        property bool listOpen: false
+        readonly property int listCount: listOpen && nodes.length > 1 ? nodes.length : 0
+        signal picked(PwNode node)
+
+        card: root
 
         CardHeader {
             card: root
-            text: "Input"
-            vi: root.inputBase
+            text: sec.title
+            vi: sec.baseVi
         }
 
         Channel {
-            node: root.source
-            label: root.deviceLabel(root.source)
-            kind: "input"
-            pickable: root.sources.length > 1
-            expanded: root.inputListOpen
-            onToggled: root.inputListOpen = !root.inputListOpen
-            vi: root.inputBase + 1
+            node: sec.currentNode
+            label: root.deviceLabel(sec.currentNode)
+            kind: sec.kind
+            pickable: sec.nodes.length > 1
+            expanded: sec.listOpen
+            onToggled: sec.listOpen = !sec.listOpen
+            vi: sec.baseVi + 1
         }
 
-        Column {
-            visible: root.inputListOpen && root.sources.length > 1
-            width: root.cardW - 32
-            leftPadding: 38
-            topPadding: 2
-            bottomPadding: 4
-            spacing: 2
+        CardList {
+            card: root
+            visible: sec.listOpen && sec.nodes.length > 1
 
             Repeater {
                 model: ScriptModel {
-                    values: root.sources
+                    values: sec.nodes
                 }
 
                 CardListRow {
                     required property var modelData
                     required property int index
                     card: root
-                    vi: root.inputBase + 2 + index
+                    vi: sec.baseVi + 2 + index
                     label: root.deviceLabel(modelData)
-                    active: root.source !== null && modelData !== null && root.source.id === modelData.id
+                    active: sec.currentNode !== null && modelData !== null && sec.currentNode.id === modelData.id
                     onClicked: {
-                        if (root.source?.id !== modelData.id)
-                            Pipewire.preferredDefaultAudioSource = modelData;
-                        root.inputListOpen = false;
+                        if (sec.currentNode?.id !== modelData.id)
+                            sec.picked(modelData);
+                        sec.listOpen = false;
                     }
                 }
             }
@@ -210,15 +182,11 @@ DropdownCard {
             radius: 7
             color: chan.muted ? Theme.colSurfaceHi : chan.tileColor
 
-            Text {
+            UiText {
                 anchors.centerIn: parent
                 text: chan.letter
                 color: chan.muted ? Theme.colSubtle : Theme.colBg
-                font {
-                    family: Theme.fontFamily
-                    pixelSize: 12
-                    weight: Font.ExtraBold
-                }
+                font.weight: Font.ExtraBold
             }
 
             Rectangle {

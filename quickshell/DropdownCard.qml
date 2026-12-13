@@ -151,6 +151,9 @@ PanelWindow {
         const target = anchor || anchorItem;
         if (!target || isOpen)
             return;
+        if (bar.activeCard && bar.activeCard !== root)
+            bar.activeCard.close();
+        bar.activeCard = root;
         isOpen = true;
         cardOpened();
         const p = target.mapToItem(null, target.width / 2, 0);
@@ -164,6 +167,8 @@ PanelWindow {
         if (!isOpen)
             return;
         isOpen = false;
+        if (bar.activeCard === root)
+            bar.activeCard = null;
         grab.active = false;
         hideCard();
         cardClosed();
@@ -174,6 +179,11 @@ PanelWindow {
             close();
         else
             open(anchor);
+    }
+
+    function focusCard() {
+        if (isOpen)
+            cardItem.forceActiveFocus();
     }
 
     function step(rawDt) {

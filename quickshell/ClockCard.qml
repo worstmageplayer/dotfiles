@@ -85,43 +85,32 @@ DropdownCard {
                     height: 26
                     spacing: 0
 
-                    Text {
+                    UiText {
                         height: 26
                         verticalAlignment: Text.AlignVCenter
                         text: Clock.time
-                        color: Theme.colFg
-                        font {
-                            family: Theme.fontFamily
-                            pixelSize: 22
-                            weight: Font.ExtraBold
-                            features: ({ "tnum": 1 })
-                        }
+                        font.pixelSize: 22
+                        font.weight: Font.ExtraBold
+                        tnum: true
                     }
 
-                    Text {
+                    UiText {
                         height: 26
                         verticalAlignment: Text.AlignVCenter
                         text: Clock.seconds
                         color: Theme.colSubtle
-                        font {
-                            family: Theme.fontFamily
-                            pixelSize: 22
-                            bold: true
-                            features: ({ "tnum": 1 })
-                        }
+                        font.pixelSize: 22
+                        font.bold: true
+                        tnum: true
                     }
                 }
 
-                Text {
+                UiText {
                     height: 16
                     verticalAlignment: Text.AlignVCenter
                     text: Clock.fullDate
                     color: Theme.colSubtle
-                    font {
-                        family: Theme.fontFamily
-                        pixelSize: 12
-                        weight: Font.Medium
-                    }
+                    font.weight: Font.Medium
                 }
             }
         }
@@ -144,7 +133,7 @@ DropdownCard {
                     const steps = Math.trunc(wheelAcc / 120);
                     if (steps !== 0) {
                         wheelAcc -= steps * 120;
-                        root.shiftMonth(steps > 0 ? -1 : 1);
+                        root.shiftMonth(-steps);
                     }
                 }
             }
@@ -201,7 +190,7 @@ DropdownCard {
                         Repeater {
                             model: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
 
-                            Text {
+                            UiText {
                                 required property string modelData
                                 width: parent.parent.dayW
                                 height: 22
@@ -209,11 +198,7 @@ DropdownCard {
                                 verticalAlignment: Text.AlignVCenter
                                 text: modelData
                                 color: Theme.colSubtle
-                                font {
-                                    family: Theme.fontFamily
-                                    pixelSize: 12
-                                    bold: true
-                                }
+                                font.bold: true
                             }
                         }
                     }
@@ -232,19 +217,15 @@ DropdownCard {
                                 width: 46
                                 height: 30
 
-                                Text {
+                                UiText {
                                     width: 32
                                     height: 30
                                     horizontalAlignment: Text.AlignHCenter
                                     verticalAlignment: Text.AlignVCenter
                                     text: wkRow.wkData ? String(wkRow.wkData.wk) : ""
                                     color: Theme.colMuted
-                                    font {
-                                        family: Theme.fontFamily
-                                        pixelSize: 12
-                                        weight: Font.Medium
-                                        features: ({ "tnum": 1 })
-                                    }
+                                    font.weight: Font.Medium
+                                    tnum: true
                                 }
                             }
 
@@ -266,7 +247,7 @@ DropdownCard {
                                         color: Theme.colHov
                                     }
 
-                                    Text {
+                                    UiText {
                                         anchors.centerIn: parent
                                         text: dayData ? String(dayData.num) : ""
                                         color: {
@@ -280,12 +261,8 @@ DropdownCard {
                                                 return Theme.colText2;
                                             return Theme.colFg;
                                         }
-                                        font {
-                                            family: Theme.fontFamily
-                                            pixelSize: 12
-                                            weight: dayData && dayData.today ? Font.ExtraBold : (dayData && dayData.other ? Font.Medium : Font.Bold)
-                                            features: ({ "tnum": 1 })
-                                        }
+                                        font.weight: dayData && dayData.today ? Font.ExtraBold : (dayData && dayData.other ? Font.Medium : Font.Bold)
+                                        tnum: true
                                     }
                                 }
                             }
@@ -307,23 +284,16 @@ DropdownCard {
         radius: 6
         color: hbArea.containsMouse ? Theme.colSurface : "transparent"
 
-        Text {
+        UiText {
             id: hbText
             anchors.centerIn: parent
             text: hb.text
             color: hbArea.containsMouse ? Theme.colFg : Theme.colSubtle
-            font {
-                family: Theme.fontFamily
-                pixelSize: 12
-                bold: !hb.iconMode
-            }
+            font.bold: !hb.iconMode
         }
 
-        MouseArea {
+        ClickArea {
             id: hbArea
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
             onClicked: hb.clicked()
         }
     }

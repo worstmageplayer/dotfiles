@@ -2,7 +2,6 @@ pragma Singleton
 
 import Quickshell
 import Quickshell.Io
-import QtQuick
 
 Singleton {
     id: root
@@ -11,7 +10,6 @@ Singleton {
     property int maxBrightnessValue: 800
     property int brightnessPercent: maxBrightnessValue > 0 ? Math.round(brightnessValue * 100 / maxBrightnessValue) : 0
     property string brightnessIcon: "\uf185"
-    property string brightnessText: brightnessIcon + " " + brightnessPercent + "%"
 
     function brightnessUp() {
         brightnessUpProcess.running = true
@@ -21,7 +19,6 @@ Singleton {
         brightnessDownProcess.running = true
     }
 
-    // React immediately to kernel backlight uevents (keypresses, hypridle, brightnessctl).
     Process {
         id: backlightMonitor
         running: true
@@ -71,4 +68,3 @@ Singleton {
         }
     }
 }
-

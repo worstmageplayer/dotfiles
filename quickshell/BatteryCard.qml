@@ -67,13 +67,13 @@ DropdownCard {
             }
 
             KvRow {
-                visible: root.dev && root.dev.healthSupported
+                visible: Boolean(root.dev && root.dev.healthSupported)
                 label: "Health"
                 value: root.dev ? Math.round(root.dev.healthPercentage) + "%" : ""
             }
 
             KvRow {
-                visible: root.dev && root.dev.energyCapacity > 0
+                visible: Boolean(root.dev && root.dev.energyCapacity > 0)
                 label: "Energy"
                 value: root.dev ? root.dev.energy.toFixed(1) + " / " + root.dev.energyCapacity.toFixed(1) + " Wh" : ""
             }
@@ -167,25 +167,11 @@ DropdownCard {
             vi: root.otherBase
         }
 
-        Text {
+        CardEmpty {
             visible: Battery.otherDevices.length === 0
-            x: 42
-            width: root.cardW - 32 - 42
-            height: 30
-            topPadding: 2
-            bottomPadding: 4
-            verticalAlignment: Text.AlignVCenter
+            card: root
+            vi: root.otherBase + 1
             text: "No other devices"
-            color: Theme.colMuted
-            opacity: root.lineOpacity(root.otherBase + 1)
-            transform: Translate {
-                y: root.lineShift(root.otherBase + 1)
-            }
-            font {
-                family: Theme.fontFamily
-                pixelSize: 12
-                weight: Font.Medium
-            }
         }
 
         Repeater {
@@ -218,29 +204,20 @@ DropdownCard {
         width: parent ? parent.width : 0
         height: 22
 
-        Text {
+        UiText {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             text: kv.label
             color: Theme.colSubtle
-            font {
-                family: Theme.fontFamily
-                pixelSize: 12
-                weight: Font.Medium
-            }
+            font.weight: Font.Medium
         }
 
-        Text {
+        UiText {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             text: kv.value
-            color: Theme.colFg
-            font {
-                family: Theme.fontFamily
-                pixelSize: 12
-                bold: true
-                features: ({ "tnum": 1 })
-            }
+            font.bold: true
+            tnum: true
         }
     }
 
@@ -254,27 +231,20 @@ DropdownCard {
         radius: 7
         color: !selected && pbArea.containsMouse ? Theme.colSurface : "transparent"
 
-        Text {
+        UiText {
             anchors.centerIn: parent
             text: pb.label
             color: pb.selected ? Theme.colBg : (pbArea.containsMouse ? Theme.colFg : Theme.colText2)
+            font.bold: true
             Behavior on color {
                 ColorAnimation {
                     duration: 140
                 }
             }
-            font {
-                family: Theme.fontFamily
-                pixelSize: 12
-                bold: true
-            }
         }
 
-        MouseArea {
+        ClickArea {
             id: pbArea
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
             onClicked: PowerProfiles.profile = pb.profile
         }
     }
