@@ -8,6 +8,7 @@ Item {
     property bool clickable: card !== null
     property bool active: card !== null && card.isOpen
     property bool dimmed: false
+    property int itemSpacing: 6
     default property alias contentData: innerRow.data
     signal clicked()
     signal wheeled(int delta)
@@ -19,14 +20,14 @@ Item {
         return dimmed ? Theme.colMuted : Theme.colFg;
     }
 
-    implicitWidth: innerRow.implicitWidth + 16
+    implicitWidth: innerRow.implicitWidth + 22
     Layout.fillHeight: true
 
     Row {
         id: innerRow
         anchors.centerIn: parent
         height: parent.height
-        spacing: 6
+        spacing: mod.itemSpacing
     }
 
     MouseArea {

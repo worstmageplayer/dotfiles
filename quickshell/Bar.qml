@@ -208,6 +208,7 @@ PanelWindow {
 
             BarModule {
                 id: brightnessBar
+                itemSpacing: 4
                 onWheeled: delta => {
                     if (delta > 0)
                         Brightness.brightnessUp();
@@ -228,7 +229,7 @@ PanelWindow {
 
                 BarText {
                     width: Math.ceil(pctMetrics.width)
-                    horizontalAlignment: Text.AlignLeft
+                    horizontalAlignment: Text.AlignRight
                     tnum: true
                     text: Brightness.brightnessPercent + "%"
                     color: brightnessBar.fgColor
@@ -238,6 +239,7 @@ PanelWindow {
             BarModule {
                 id: volumeBar
                 card: mixer
+                itemSpacing: 4
                 dimmed: Volume.volumeMuted
                 onWheeled: delta => {
                     if (delta > 0)
@@ -260,7 +262,7 @@ PanelWindow {
 
                 BarText {
                     width: Math.ceil(pctMetrics.width)
-                    horizontalAlignment: Text.AlignLeft
+                    horizontalAlignment: Text.AlignRight
                     tnum: true
                     text: Volume.volumeValue + "%"
                     color: volumeBar.fgColor
@@ -270,6 +272,7 @@ PanelWindow {
             BarModule {
                 id: batteryBar
                 card: batteryCard
+                itemSpacing: 4
 
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
@@ -286,7 +289,7 @@ PanelWindow {
 
                 BarText {
                     width: Math.ceil(pctMetrics.width)
-                    horizontalAlignment: Text.AlignLeft
+                    horizontalAlignment: Text.AlignRight
                     tnum: true
                     text: Battery.batteryValue + "%"
                     color: batteryBar.fgColor
