@@ -110,6 +110,8 @@ PanelWindow {
         sp.cw.c = 17;
         sp.ch.k = 110;
         sp.ch.c = 16;
+        sp.cy.k = 110;
+        sp.cy.c = 15;
     }
 
     function clamp01(v) {
@@ -121,7 +123,7 @@ PanelWindow {
             return grow;
         if (rowsReady < 0)
             return 0;
-        return clamp01((clock - rowsReady - Math.max(0, vi) * 0.024) / 0.18);
+        return clamp01((clock - rowsReady - Math.max(0, vi) * 0.018) / 0.12);
     }
 
     function lineOpacity(vi) {
@@ -137,10 +139,12 @@ PanelWindow {
             sp.cw.x = 24;
             sp.ch.x = 24;
             sp.cy.x = -12;
-            sp.cw.k = 55;
-            sp.cw.c = 12;
-            sp.ch.k = 70;
-            sp.ch.c = 13;
+            sp.cw.k = 145;
+            sp.cw.c = 19;
+            sp.ch.k = 185;
+            sp.ch.c = 21;
+            sp.cy.k = 220;
+            sp.cy.c = 22;
             sp.cy.v = 0;
             sp.ch.v = 0;
             sp.cw.v = 0;
@@ -252,7 +256,7 @@ PanelWindow {
         const ctop = pcy + sp.cy.x;
         const cx = Math.max(cw / 2 + 8, Math.min(bar.width - cw / 2 - 8, moduleX));
 
-        if (cardOn && rowsReady < 0 && clock - rowsAt >= 0.26 && cw >= cardW * 0.9)
+        if (cardOn && rowsReady < 0 && clock - rowsAt >= 0.11 && cw >= cardW * 0.85)
             rowsReady = clock;
 
         const m = Math.min(cw, ch);
@@ -273,7 +277,7 @@ PanelWindow {
         if (cardH < winH && Math.abs(sp.ch.x - cardH) < 1)
             winH = cardH;
         const settled = Object.values(sp).every(s => Math.abs(s.x - s.t) < 0.05 && Math.abs(s.v) < 0.05);
-        if (cardOn && rowsReady >= 0 && clock - rowsReady > 0.24 + 0.024 * (lastVi + 1) && settled)
+        if (cardOn && rowsReady >= 0 && clock - rowsReady > 0.16 + 0.018 * (lastVi + 1) && settled)
             idle = true;
     }
 
