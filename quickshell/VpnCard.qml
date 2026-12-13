@@ -67,7 +67,7 @@ DropdownCard {
             CardListRow {
                 card: root
                 vi: 3
-                leadingGlyph: "\udb80\udfcc"
+                leadingIcon: "external"
                 label: "Open Proton VPN"
                 onClicked: {
                     root.close();

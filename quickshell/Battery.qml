@@ -37,19 +37,6 @@ Singleton {
         }
     }
 
-    readonly property string batteryIcon: {
-        if (root.isCharging) return "\udb80\udc84"
-        if (root.batteryValue <= 10) return "\udb80\udc7a"
-        if (root.batteryValue <= 20) return "\udb80\udc7b"
-        if (root.batteryValue <= 30) return "\udb80\udc7c"
-        if (root.batteryValue <= 40) return "\udb80\udc7d"
-        if (root.batteryValue <= 50) return "\udb80\udc7e"
-        if (root.batteryValue <= 60) return "\udb80\udc7f"
-        if (root.batteryValue <= 70) return "\udb80\udc80"
-        if (root.batteryValue <= 80) return "\udb80\udc81"
-        if (root.batteryValue <= 90) return "\udb80\udc82"
-        return "\udb80\udc79"
-    }
     readonly property bool powerProfilesAvailable: PowerProfiles.hasPerformanceProfile
     readonly property var otherDevices: UPower.devices.values.filter(d => !d.isLaptopBattery && !d.powerSupply && d.isPresent)
 
@@ -76,16 +63,16 @@ Singleton {
     function deviceIcon(type) {
         switch (type) {
         case UPowerDeviceType.Mouse:
-            return "\udb80\udf7d";
+            return "mouse";
         case UPowerDeviceType.Keyboard:
-            return "\udb80\udf0c";
+            return "keyboard";
         case UPowerDeviceType.Headset:
         case UPowerDeviceType.Headphones:
-            return "\udb80\udecb";
+            return "headset";
         case UPowerDeviceType.GamingInput:
-            return "\udb80\udeb4";
+            return "controller";
         default:
-            return "\udb80\udc79";
+            return "battery";
         }
     }
 

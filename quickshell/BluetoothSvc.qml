@@ -21,13 +21,6 @@ Singleton {
     }
     readonly property var connectedDevices: pairedDevices.filter(d => d.connected)
     readonly property bool connected: enabled && connectedDevices.length > 0
-    readonly property string icon: {
-        if (!enabled)
-            return "\udb80\udcb2";
-        if (connected)
-            return "\udb80\udcb1";
-        return "\udb80\udcaf";
-    }
 
     function toggleAdapter() {
         if (adapter)

@@ -7,7 +7,7 @@ CardRow {
     property string status: ""
     property bool active: false
     property bool busy: false
-    property string leadingGlyph: ""
+    property string leadingIcon: ""
     default property alias rightData: rightExtra.data
     signal clicked()
 
@@ -27,7 +27,7 @@ CardRow {
         anchors.verticalCenter: parent.verticalCenter
 
         Rectangle {
-            visible: root.leadingGlyph.length === 0 && !root.busy
+            visible: root.leadingIcon.length === 0 && !root.busy
             anchors.centerIn: parent
             width: 12
             height: 12
@@ -48,7 +48,7 @@ CardRow {
 
         Canvas {
             id: spinner
-            visible: root.leadingGlyph.length === 0 && root.busy
+            visible: root.leadingIcon.length === 0 && root.busy
             anchors.centerIn: parent
             width: 12
             height: 12
@@ -71,10 +71,13 @@ CardRow {
             }
         }
 
-        UiText {
-            visible: root.leadingGlyph.length > 0
+        Icon {
+            visible: root.leadingIcon.length > 0
             anchors.centerIn: parent
-            text: root.leadingGlyph
+            name: root.leadingIcon
+            size: 14
+            strokeWidth: 1.20
+            cutColor: Theme.colBg
             color: Theme.colSubtle
         }
     }

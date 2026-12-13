@@ -32,14 +32,14 @@ DropdownCard {
 
             PowerRow {
                 vi: 1
-                icon: "\udb80\udf3e"
+                icon: "lock"
                 label: "Lock"
                 onPerform: Power.lock()
             }
 
             PowerRow {
                 vi: 2
-                icon: "\udb80\udf43"
+                icon: "logout"
                 label: "Log out"
                 needsConfirm: true
                 onPerform: Power.logout()
@@ -63,14 +63,14 @@ DropdownCard {
 
             PowerRow {
                 vi: 4
-                icon: "\udb82\udd04"
+                icon: "suspend"
                 label: "Suspend"
                 onPerform: Power.suspend()
             }
 
             PowerRow {
                 vi: 5
-                icon: "\udb81\udf09"
+                icon: "reboot"
                 label: "Reboot"
                 needsConfirm: true
                 onPerform: Power.reboot()
@@ -78,7 +78,7 @@ DropdownCard {
 
             PowerRow {
                 vi: 6
-                icon: "\uf011"
+                icon: "power"
                 label: "Shut down"
                 needsConfirm: true
                 onPerform: Power.poweroff()

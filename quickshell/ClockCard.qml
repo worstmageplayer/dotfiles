@@ -154,14 +154,12 @@ DropdownCard {
                     }
 
                     HeaderButton {
-                        text: "\uf053"
-                        iconMode: true
+                        icon: "chevron-left"
                         onClicked: root.shiftMonth(-1)
                     }
 
                     HeaderButton {
-                        text: "\uf054"
-                        iconMode: true
+                        icon: "chevron-right"
                         onClicked: root.shiftMonth(1)
                     }
                 }
@@ -276,20 +274,30 @@ DropdownCard {
     component HeaderButton: Rectangle {
         id: hb
         property string text: ""
-        property bool iconMode: false
+        property string icon: ""
         signal clicked()
 
-        width: iconMode ? 22 : Math.max(22, hbText.implicitWidth + 12)
+        width: icon.length > 0 ? 22 : Math.max(22, hbText.implicitWidth + 12)
         height: 22
         radius: 6
         color: hbArea.containsMouse ? Theme.colSurface : "transparent"
 
         UiText {
             id: hbText
+            visible: hb.icon.length === 0
             anchors.centerIn: parent
             text: hb.text
             color: hbArea.containsMouse ? Theme.colFg : Theme.colSubtle
-            font.bold: !hb.iconMode
+            font.bold: true
+        }
+
+        Icon {
+            visible: hb.icon.length > 0
+            anchors.centerIn: parent
+            name: hb.icon
+            size: 14
+            strokeWidth: 1.20
+            color: hbArea.containsMouse ? Theme.colFg : Theme.colSubtle
         }
 
         ClickArea {

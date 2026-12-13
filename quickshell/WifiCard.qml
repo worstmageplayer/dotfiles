@@ -91,9 +91,10 @@ DropdownCard {
         CardIconRow {
             card: root
             vi: 1
-            icon: Network.wifiIcon
+            icon: "wifi"
             iconInteractive: true
             iconOff: !Network.wifiEnabled
+            iconLevel: Network.wifiConnected ? Network.wifiSignal / 100 : 0
             label: !Network.wifiEnabled ? "Wi-Fi off" : (Network.wifiConnected ? Network.wifiSsid : "Not connected")
             value: !Network.wifiEnabled ? "off" : (Network.wifiConnected ? Network.wifiSignal + "%" : "")
             valueMuted: !Network.wifiEnabled
@@ -163,19 +164,23 @@ DropdownCard {
                             }
                         }
 
-                        UiText {
+                        Icon {
                             visible: netItem.secured
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "\udb80\udf3e"
+                            name: "lock"
+                            size: 14
+                            strokeWidth: 1.20
                             color: Theme.colMuted
-                            font.pixelSize: 13
                         }
 
-                        UiText {
+                        Icon {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: Network.iconForSignal(Math.round(netItem.modelData.signalStrength * 100))
+                            name: "wifi"
+                            size: 14
+                            strokeWidth: 1.20
+                            cutColor: Theme.colBg
+                            level: netItem.modelData.signalStrength
                             color: Theme.colMuted
-                            font.pixelSize: 13
                         }
                     }
 

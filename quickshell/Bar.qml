@@ -30,16 +30,8 @@ PanelWindow {
         text: "100%"
     }
     TextMetrics { id: clockMetrics; font: pctMetrics.font; text: "00:00" }
-    TextMetrics {
-        id: volIconMetrics
-        font {
-            family: Theme.fontFamily
-            pixelSize: Theme.fontSize
-            bold: true
-        }
-        text: "\uf028"
-    }
-    TextMetrics { id: btIconMetrics; font: volIconMetrics.font; text: "\udb80\udcb1" }
+    FontMetrics { id: barFontMetrics; font: pctMetrics.font }
+    readonly property real iconCapOffset: Math.floor((root.implicitHeight - Math.ceil(barFontMetrics.height)) / 2) + barFontMetrics.ascent - barFontMetrics.capitalHeight / 2 - root.implicitHeight / 2
 
     RowLayout {
         anchors.fill: parent
@@ -175,8 +167,15 @@ PanelWindow {
                 card: wifiCard
                 dimmed: !Network.wifiEnabled || !Network.wifiConnected
 
-                BarText {
-                    text: Network.wifiIcon
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: root.iconCapOffset
+                    name: "wifi"
+                    size: 16
+                    strokeWidth: 2.0
+                    cutColor: Theme.colBg
+                    level: Network.wifiConnected ? Network.wifiSignal / 100 : 0
+                    off: !Network.wifiEnabled
                     color: wifiBar.fgColor
                 }
 
@@ -194,10 +193,15 @@ PanelWindow {
                 card: bluetoothCard
                 dimmed: !BluetoothSvc.enabled
 
-                BarText {
-                    width: Math.ceil(btIconMetrics.width)
-                    horizontalAlignment: Text.AlignHCenter
-                    text: BluetoothSvc.icon
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: root.iconCapOffset
+                    name: "bluetooth"
+                    size: 16
+                    strokeWidth: 2.0
+                    cutColor: Theme.colBg
+                    off: !BluetoothSvc.enabled
+                    connected: BluetoothSvc.connected
                     color: btBar.fgColor
                 }
             }
@@ -211,8 +215,14 @@ PanelWindow {
                         Brightness.brightnessDown();
                 }
 
-                BarText {
-                    text: Brightness.brightnessIcon
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: root.iconCapOffset
+                    name: "brightness"
+                    size: 16
+                    strokeWidth: 2.0
+                    cutColor: Theme.colBg
+                    level: Brightness.brightnessPercent / 100
                     color: brightnessBar.fgColor
                 }
 
@@ -236,10 +246,15 @@ PanelWindow {
                         Volume.volumeDown();
                 }
 
-                BarText {
-                    width: Math.ceil(volIconMetrics.width)
-                    horizontalAlignment: Text.AlignHCenter
-                    text: Volume.volumeIcon
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: root.iconCapOffset
+                    name: "volume"
+                    size: 16
+                    strokeWidth: 2.0
+                    cutColor: Theme.colBg
+                    level: Volume.volumeValue / 100
+                    off: Volume.volumeMuted
                     color: volumeBar.fgColor
                 }
 
@@ -256,8 +271,16 @@ PanelWindow {
                 id: batteryBar
                 card: batteryCard
 
-                BarText {
-                    text: Battery.batteryIcon
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: root.iconCapOffset
+                    name: "battery"
+                    size: 16
+                    strokeWidth: 2.0
+                    cutColor: Theme.colBg
+                    level: Battery.batteryValue / 100
+                    charging: Battery.isCharging
+                    low: Battery.batteryValue <= 20
                     color: batteryBar.fgColor
                 }
 
@@ -274,11 +297,14 @@ PanelWindow {
                 id: powerBar
                 card: powerCard
 
-                UiText {
+                Icon {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "\uf011"
+                    anchors.verticalCenterOffset: root.iconCapOffset
+                    name: "power"
+                    size: 16
+                    strokeWidth: 2.0
+                    cutColor: Theme.colBg
                     color: powerBar.fgColor
-                    font.pixelSize: Theme.fontSize - 2
                 }
             }
         }

@@ -37,7 +37,10 @@ DropdownCard {
         CardIconRow {
             card: root
             vi: 1
-            icon: Battery.batteryIcon
+            icon: "battery"
+            iconLevel: Battery.batteryValue / 100
+            iconCharging: Battery.isCharging
+            iconLow: Battery.batteryValue <= 20
             label: Battery.stateLabel
             value: Battery.batteryValue + "%"
 
@@ -205,6 +208,8 @@ DropdownCard {
                 card: root
                 vi: root.otherBase + 1 + index
                 icon: Battery.deviceIcon(modelData.type)
+                iconLevel: modelData.percentage
+                iconLow: pct <= 20
                 label: modelData.model || UPowerDeviceType.toString(modelData.type)
                 value: pct + "%"
 

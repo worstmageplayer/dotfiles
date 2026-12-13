@@ -18,13 +18,6 @@ Singleton {
     readonly property bool wifiConnected: activeWifi !== null
     readonly property string wifiSsid: activeWifi ? activeWifi.name : ""
     readonly property int wifiSignal: activeWifi ? Math.round(activeWifi.signalStrength * 100) : 0
-    readonly property string wifiIcon: {
-        if (!wifiEnabled)
-            return "\udb82\udd2d";
-        if (!wifiConnected)
-            return "\udb82\udd2f";
-        return iconForSignal(wifiSignal);
-    }
 
     readonly property var sortedNetworks: {
         if (!wifiDevice || !wifiEnabled)
@@ -57,18 +50,6 @@ Singleton {
     property string vpnConnectionName: ""
     property string vpnProtocol: ""
     property bool vpnBusy: false
-
-    function iconForSignal(sig) {
-        if (sig <= 20)
-            return "\udb82\udd2f";
-        if (sig <= 40)
-            return "\udb82\udd1f";
-        if (sig <= 60)
-            return "\udb82\udd22";
-        if (sig <= 80)
-            return "\udb82\udd25";
-        return "\udb82\udd28";
-    }
 
     function toggleWifi() {
         Networking.wifiEnabled = !Networking.wifiEnabled;

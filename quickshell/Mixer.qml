@@ -163,9 +163,10 @@ DropdownCard {
         }
 
         card: root
-        icon: chan.kind === "app" ? "" : (chan.kind === "input" ? (chan.muted ? "\uf131" : "\uf130") : Volume.iconFor(chan.volPct, chan.muted))
+        icon: chan.kind === "app" ? "" : (chan.kind === "input" ? "mic" : "volume")
         iconInteractive: true
         iconOff: chan.muted
+        iconLevel: chan.vol
         value: chan.volPct + "%"
         valueMuted: chan.muted
         onIconClicked: {

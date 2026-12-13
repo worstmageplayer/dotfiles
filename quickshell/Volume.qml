@@ -8,14 +8,6 @@ Singleton {
 
     property int volumeValue: Math.round((Pipewire.defaultAudioSink?.audio?.volume ?? 0) * 100)
     property bool volumeMuted: Pipewire.defaultAudioSink?.audio?.muted ?? false
-    property string volumeIcon: iconFor(volumeValue, volumeMuted)
-
-    function iconFor(value, muted) {
-        if (muted) return "\ueee8"
-        if (value === 0) return "\uf026"
-        if (value < 50) return "\uf027"
-        return "\uf028"
-    }
 
     function stepVolume(delta) {
         const audio = Pipewire.defaultAudioSink?.audio

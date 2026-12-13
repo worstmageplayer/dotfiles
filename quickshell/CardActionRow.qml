@@ -79,15 +79,20 @@ CardRow {
         }
     }
 
-    UiText {
+    Item {
         x: 0
         width: root.height
         height: root.height
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        text: root.icon
-        color: root.confirming ? Theme.colRed : (area.containsMouse ? Theme.colFg : Theme.colText2)
-        font.pixelSize: 18
+
+        Icon {
+            visible: root.icon.length > 0
+            anchors.centerIn: parent
+            name: root.icon
+            size: 18
+            strokeWidth: 1.63
+            cutColor: Theme.colBg
+            color: root.confirming ? Theme.colRed : (area.containsMouse ? Theme.colFg : Theme.colText2)
+        }
     }
 
     Item {

@@ -6,6 +6,10 @@ CardRow {
     property string icon: ""
     property bool iconInteractive: false
     property bool iconOff: false
+    property real iconLevel: 1
+    property bool iconCharging: false
+    property bool iconConnected: false
+    property bool iconLow: false
     property string label: ""
     property string value: ""
     property bool valueMuted: false
@@ -33,12 +37,19 @@ CardRow {
             anchors.fill: parent
         }
 
-        UiText {
+        Icon {
             visible: root.icon.length > 0
             anchors.centerIn: parent
-            text: root.icon
+            name: root.icon
+            size: 18
+            strokeWidth: 1.63
+            cutColor: Theme.colBg
+            level: root.iconLevel
+            off: root.iconOff
+            charging: root.iconCharging
+            connected: root.iconConnected
+            low: root.iconLow
             color: root.iconOff ? Theme.colRed : (root.iconInteractive && iconArea.containsMouse ? Theme.colFg : Theme.colText2)
-            font.pixelSize: 18
         }
 
         ClickArea {
@@ -70,7 +81,7 @@ CardRow {
 
                 UiText {
                     id: nameText
-                    width: Math.min(implicitWidth, Math.max(0, nameRow.maxW - (root.pickable ? chevText.implicitWidth + 6 : 0)))
+                    width: Math.min(implicitWidth, Math.max(0, nameRow.maxW - (root.pickable ? chevIcon.width + 6 : 0)))
                     text: root.label
                     elide: Text.ElideRight
                     color: root.pickable && nameArea.containsMouse ? Theme.colHov : Theme.colFg
@@ -78,13 +89,14 @@ CardRow {
                     font.bold: true
                 }
 
-                UiText {
-                    id: chevText
+                Icon {
+                    id: chevIcon
                     visible: root.pickable
                     anchors.verticalCenter: parent.verticalCenter
-                    text: root.expanded ? "\uf077" : "\uf078"
+                    name: root.expanded ? "chevron-up" : "chevron-down"
+                    size: 14
+                    strokeWidth: 1.20
                     color: Theme.colSubtle
-                    font.pixelSize: 10
                 }
             }
 

@@ -18,4 +18,5 @@ QtObject {
 
     property string fontFamily: "JetBrainsMonoNLNerdFontPropo"
     property int fontSize: 16
+    property bool iconDimTrack: false
 }

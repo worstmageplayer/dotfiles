@@ -24,7 +24,7 @@ PanelWindow {
 
     ShaderEffect {
         anchors.fill: parent
-        visible: win.launcher.shown && status === ShaderEffect.Compiled
+        visible: win.launcher.shown
         fragmentShader: Qt.resolvedUrl("shaders/launcher_mask.frag.qsb")
 
         property vector2d area: Qt.vector2d(width, height)

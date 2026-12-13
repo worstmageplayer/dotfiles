@@ -20,9 +20,10 @@ DropdownCard {
         CardIconRow {
             card: root
             vi: 1
-            icon: BluetoothSvc.icon
+            icon: "bluetooth"
             iconInteractive: true
             iconOff: !BluetoothSvc.enabled
+            iconConnected: BluetoothSvc.connected
             label: {
                 if (!BluetoothSvc.enabled)
                     return "Bluetooth off";
@@ -84,7 +85,7 @@ DropdownCard {
             CardListRow {
                 card: root
                 vi: 2 + BluetoothSvc.pairedDevices.length
-                leadingGlyph: "\udb81\udc15"
+                leadingIcon: "plus"
                 label: "Pair a new device"
                 onClicked: {
                     root.close();
