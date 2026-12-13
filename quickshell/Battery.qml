@@ -6,32 +6,69 @@ import Quickshell.Services.UPower
 Singleton {
     id: root
 
-    property int batteryValue: UPower.displayDevice.percentage * 100
-    property string batteryIcon: {
-        if (root.batteryValue <= 10) return "󰁺"
-        if (root.batteryValue <= 20) return "󰁻"
-        if (root.batteryValue <= 30) return "󰁼"
-        if (root.batteryValue <= 40) return "󰁽"
-        if (root.batteryValue <= 50) return "󰁾"
-        if (root.batteryValue <= 60) return "󰁿"
-        if (root.batteryValue <= 70) return "󰂀"
-        if (root.batteryValue <= 80) return "󰂁"
-        if (root.batteryValue <= 90) return "󰂂"
-        return "󰁹"
+    readonly property var laptopDevice: UPower.devices.values.find(d => d.isLaptopBattery) || UPower.displayDevice
+    readonly property int batteryValue: laptopDevice ? Math.round(laptopDevice.percentage * 100) : 0
+    readonly property bool isCharging: laptopDevice ? laptopDevice.state === UPowerDeviceState.Charging : false
+    readonly property bool isDischarging: laptopDevice ? (laptopDevice.state === UPowerDeviceState.Discharging || laptopDevice.state === UPowerDeviceState.PendingDischarge) : false
+    readonly property string stateLabel: {
+        if (!laptopDevice)
+            return "Battery";
+        switch (laptopDevice.state) {
+        case UPowerDeviceState.Charging:
+            return "Charging";
+        case UPowerDeviceState.Discharging:
+        case UPowerDeviceState.PendingDischarge:
+            return "On battery";
+        case UPowerDeviceState.FullyCharged:
+            return "Fully charged";
+        case UPowerDeviceState.PendingCharge:
+            return "Plugged in";
+        default:
+            return "Battery";
+        }
     }
-    property var mouseBattery: UPower.devices.values.find(
-        d => d.type === UPowerDeviceType.Mouse
-    )
-    property int mouseBatteryPercent: mouseBattery ? Math.round(mouseBattery.percentage * 100) : 0
-    property int padWidth: Math.max(
-        String(batteryValue).length,
-        mouseBattery ? String(mouseBatteryPercent).length : 0
-    )
-    property string batteryText: batteryIcon + " " + String(batteryValue).padStart(padWidth, " ") + "%"
-    property string mouseBatteryText: {
-        if (!mouseBattery)
-            return "󰍾" + " ".repeat(padWidth + 2)
-        else
-            return "󰍽 " + String(mouseBatteryPercent).padStart(padWidth, " ") + "%"
+    readonly property string batteryIcon: {
+        if (root.isCharging) return "\udb80\udc84"
+        if (root.batteryValue <= 10) return "\udb80\udc7a"
+        if (root.batteryValue <= 20) return "\udb80\udc7b"
+        if (root.batteryValue <= 30) return "\udb80\udc7c"
+        if (root.batteryValue <= 40) return "\udb80\udc7d"
+        if (root.batteryValue <= 50) return "\udb80\udc7e"
+        if (root.batteryValue <= 60) return "\udb80\udc7f"
+        if (root.batteryValue <= 70) return "\udb80\udc80"
+        if (root.batteryValue <= 80) return "\udb80\udc81"
+        if (root.batteryValue <= 90) return "\udb80\udc82"
+        return "\udb80\udc79"
+    }
+    readonly property bool powerProfilesAvailable: PowerProfiles.hasPerformanceProfile
+    readonly property var otherDevices: UPower.devices.values.filter(d => !d.isLaptopBattery && !d.powerSupply && d.isPresent)
+
+    function deviceIcon(type) {
+        switch (type) {
+        case UPowerDeviceType.Mouse:
+            return "\udb80\udf7d";
+        case UPowerDeviceType.Keyboard:
+            return "\udb80\udf0c";
+        case UPowerDeviceType.Headset:
+        case UPowerDeviceType.Headphones:
+            return "\udb80\udecb";
+        case UPowerDeviceType.GamingInput:
+            return "\udb80\udeb4";
+        default:
+            return "\udb80\udc79";
+        }
+    }
+
+    function formatDuration(sec) {
+        const totalMin = Math.round(sec / 60);
+        if (totalMin <= 0)
+            return "";
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        if (h > 0 && m > 0)
+            return h + " h " + m + " min";
+        if (h > 0)
+            return h + " h";
+        return m + " min";
     }
 }

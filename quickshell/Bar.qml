@@ -1,4 +1,3 @@
-// https://quickshell.org/docs/v0.3.0/types/
 import Quickshell
 import Quickshell.Hyprland
 import QtQuick
@@ -10,39 +9,89 @@ import "./"
 PanelWindow {
     id: root
 
-    anchors { top: true; left: true; right: true; }
+    anchors { top: true; left: true; right: true }
     implicitHeight: 28
     color: Theme.colBg
 
-    MouseArea {
-        anchors.fill: parent
-        onClicked: mixer.close()
+    property var activeCard: null
+
+    function closeActiveCard() {
+        if (activeCard) {
+            activeCard.close();
+            activeCard = null;
+        }
     }
 
-    // Fixed slot width for icon + percentage modules so width changes never shift neighbors.
+    function toggleCard(card, anchor) {
+        if (activeCard === card && card.isOpen) {
+            card.close();
+            activeCard = null;
+        } else {
+            if (activeCard && activeCard !== card)
+                activeCard.close();
+            activeCard = card;
+            card.open(anchor);
+        }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        onClicked: root.closeActiveCard()
+    }
+
     TextMetrics {
-        id: moduleMetrics
+        id: pctMetrics
+        font {
+            family: Theme.fontFamily
+            pixelSize: Theme.fontSize
+            bold: true
+            features: ({ "tnum": 1 })
+        }
+        text: "100%"
+    }
+
+    TextMetrics {
+        id: clockMetrics
+        font {
+            family: Theme.fontFamily
+            pixelSize: Theme.fontSize
+            bold: true
+            features: ({ "tnum": 1 })
+        }
+        text: "00:00"
+    }
+
+    TextMetrics {
+        id: volIconMetrics
         font {
             family: Theme.fontFamily
             pixelSize: Theme.fontSize
             bold: true
         }
-        text: "󰁹 100%"
+        text: "\uf028"
     }
 
-    // Left and right sides only; the clock is a sibling below,
-    // pinned to the true middle of the bar.
+    TextMetrics {
+        id: btIconMetrics
+        font {
+            family: Theme.fontFamily
+            pixelSize: Theme.fontSize
+            bold: true
+        }
+        text: "\udb80\udcb1"
+    }
+
     RowLayout {
-        anchors { fill: parent; margins: 2 }
-        spacing: 16
+        anchors.fill: parent
+        spacing: 0
 
         RowLayout {
             id: leftSide
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.leftMargin: 4
+            Layout.leftMargin: 6
             spacing: 0
-            // Special workspace
+
             Item {
                 id: specialBar
                 property bool isActive: Hyprland.focusedMonitor?.lastIpcObject?.specialWorkspace?.name === "special:magic"
@@ -84,20 +133,21 @@ PanelWindow {
                 }
 
                 MouseArea {
-                    anchors { fill: parent }
+                    anchors.fill: parent
                     hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
                     onClicked: Hyprland.dispatch('hl.dsp.workspace.toggle_special("magic")')
                     onEntered: specialBar.hovered = true
                     onExited: specialBar.hovered = false
                 }
             }
 
-            // Workspaces
             Repeater {
                 property int largestWorkspaceIndex: Math.max(0, ...Hyprland.workspaces.values.map(w => w.id))
                 property int activeWorkspaceIndex: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 0
                 property int workspaceCount: Math.max(largestWorkspaceIndex, activeWorkspaceIndex)
                 model: workspaceCount
+
                 Item {
                     id: wsBar
                     required property int index
@@ -121,8 +171,9 @@ PanelWindow {
                     }
 
                     MouseArea {
-                        anchors { fill: parent }
+                        anchors.fill: parent
                         hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
                         onClicked: Hyprland.dispatch(`hl.dsp.focus({workspace = '${wsBar.wsId}'})`)
                         onEntered: wsBar.hovered = true
                         onExited: wsBar.hovered = false
@@ -133,45 +184,46 @@ PanelWindow {
 
         RowLayout {
             id: rightSide
-            Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.rightMargin: 4
             Layout.alignment: Qt.AlignRight
-            spacing: 16
-            // VPN
-            RowLayout {
+            spacing: 0
+
+            BarModule {
                 id: vpnBar
-                visible: Network.vpnConnected
-                spacing: 6
-                Layout.alignment: Qt.AlignVCenter
+                clickable: true
+                active: vpnCard.isOpen
+                dimmed: !Network.vpnConnected
+                onClicked: root.toggleCard(vpnCard, vpnBar)
 
                 Rectangle {
                     color: "transparent"
-                    border.color: Theme.colFg
+                    border.color: vpnBar.fgColor
                     border.width: 1.5
                     radius: 4
                     implicitWidth: vpnBadgeText.implicitWidth + 8
-                    implicitHeight: vpnBadgeText.implicitHeight + 2
-                    Layout.alignment: Qt.AlignVCenter
+                    implicitHeight: vpnBadgeText.implicitHeight + 4
+                    anchors.verticalCenter: parent.verticalCenter
 
                     Text {
                         id: vpnBadgeText
                         anchors.centerIn: parent
                         text: "VPN"
-                        color: Theme.colFg
+                        color: vpnBar.fgColor
                         font {
                             family: Theme.fontFamily
-                            pixelSize: Theme.fontSize - 6
-                            bold: true
+                            pixelSize: 10
+                            weight: Font.ExtraBold
                         }
                     }
                 }
 
                 Text {
+                    visible: Network.vpnConnected && Network.vpnName.length > 0
+                    width: Math.min(implicitWidth, 120)
+                    anchors.verticalCenter: parent.verticalCenter
                     text: Network.vpnName
-                    color: Theme.colFg
-                    verticalAlignment: Text.AlignVCenter
-                    Layout.alignment: Qt.AlignVCenter
+                    elide: Text.ElideRight
+                    color: vpnBar.fgColor
                     font {
                         family: Theme.fontFamily
                         pixelSize: Theme.fontSize
@@ -180,126 +232,281 @@ PanelWindow {
                 }
             }
 
-            // Wi-Fi
-            Text {
+            BarModule {
                 id: wifiBar
-                text: Network.wifiText
-                color: Theme.colFg
-                verticalAlignment: Text.AlignVCenter
-                font {
-                    family: Theme.fontFamily
-                    pixelSize: Theme.fontSize
-                    bold: true
+                clickable: true
+                active: wifiCard.isOpen
+                dimmed: !Network.wifiEnabled || !Network.wifiConnected
+                onClicked: root.toggleCard(wifiCard, wifiBar)
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Network.wifiIcon
+                    color: wifiBar.fgColor
+                    font {
+                        family: Theme.fontFamily
+                        pixelSize: Theme.fontSize
+                        bold: true
+                    }
+                }
+
+                Text {
+                    visible: Network.wifiConnected && Network.wifiSsid.length > 0
+                    width: Math.min(implicitWidth, 160)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Network.wifiSsid
+                    elide: Text.ElideRight
+                    color: wifiBar.fgColor
+                    font {
+                        family: Theme.fontFamily
+                        pixelSize: Theme.fontSize
+                        bold: true
+                    }
                 }
             }
 
-            // Brightness
-            Text {
+            BarModule {
+                id: btBar
+                clickable: true
+                active: bluetoothCard.isOpen
+                dimmed: !BluetoothSvc.enabled
+                onClicked: root.toggleCard(bluetoothCard, btBar)
+
+                Item {
+                    width: Math.ceil(btIconMetrics.width)
+                    height: parent.height
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: BluetoothSvc.icon
+                        color: btBar.fgColor
+                        font {
+                            family: Theme.fontFamily
+                            pixelSize: Theme.fontSize
+                            bold: true
+                        }
+                    }
+                }
+            }
+
+            BarModule {
                 id: brightnessBar
-                Layout.preferredWidth: Math.ceil(moduleMetrics.width)
-                text: Brightness.brightnessText
-                color: Theme.colFg
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                font {
-                    family: Theme.fontFamily
-                    pixelSize: Theme.fontSize
-                    bold: true
+                clickable: false
+                onWheeled: delta => {
+                    if (delta > 0)
+                        Brightness.brightnessUp();
+                    else
+                        Brightness.brightnessDown();
                 }
 
-                MouseArea {
-                    anchors { fill: parent }
-                    onWheel: (event) => {
-                        if (event.angleDelta.y > 0) {
-                            Brightness.brightnessUp()
-                        } else {
-                            Brightness.brightnessDown()
-                        }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Brightness.brightnessIcon
+                    color: brightnessBar.fgColor
+                    font {
+                        family: Theme.fontFamily
+                        pixelSize: Theme.fontSize
+                        bold: true
+                    }
+                }
+
+                Text {
+                    width: Math.ceil(pctMetrics.width)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Brightness.brightnessPercent + "%"
+                    horizontalAlignment: Text.AlignLeft
+                    color: brightnessBar.fgColor
+                    font {
+                        family: Theme.fontFamily
+                        pixelSize: Theme.fontSize
+                        bold: true
+                        features: ({ "tnum": 1 })
                     }
                 }
             }
 
-            // Volume
-            Text {
+            BarModule {
                 id: volumeBar
-                Layout.preferredWidth: Math.ceil(moduleMetrics.width)
-                text: Volume.volumeText
-                color: Theme.colFg
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                font {
-                    family: Theme.fontFamily
-                    pixelSize: Theme.fontSize
-                    bold: true
+                clickable: true
+                active: mixer.isOpen
+                dimmed: Volume.volumeMuted
+                onClicked: root.toggleCard(mixer, volumeBar)
+                onWheeled: delta => {
+                    if (delta > 0)
+                        Volume.volumeUp();
+                    else
+                        Volume.volumeDown();
                 }
 
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onWheel: (event) => {
-                        if (event.angleDelta.y > 0) {
-                            Volume.volumeUp()
-                        } else {
-                            Volume.volumeDown()
+                Item {
+                    width: Math.ceil(volIconMetrics.width)
+                    height: parent.height
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: Volume.volumeIcon
+                        color: volumeBar.fgColor
+                        font {
+                            family: Theme.fontFamily
+                            pixelSize: Theme.fontSize
+                            bold: true
                         }
                     }
-                    onClicked: mixer.toggle()
-                    onEntered: volumeBar.color = Theme.colHov
-                    onExited: volumeBar.color = Theme.colFg
+                }
+
+                Text {
+                    width: Math.ceil(pctMetrics.width)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Volume.volumeValue + "%"
+                    horizontalAlignment: Text.AlignLeft
+                    color: volumeBar.fgColor
+                    font {
+                        family: Theme.fontFamily
+                        pixelSize: Theme.fontSize
+                        bold: true
+                        features: ({ "tnum": 1 })
+                    }
                 }
             }
 
-            // Battery
-            Text {
+            BarModule {
                 id: batteryBar
-                Layout.preferredWidth: Math.ceil(moduleMetrics.width)
-                property bool hovered: false
-                text: (Battery.mouseBatteryText && hovered) ? Battery.mouseBatteryText : Battery.batteryText
-                color: Theme.colFg
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                font {
-                    family: Theme.fontFamily
-                    pixelSize: Theme.fontSize
-                    bold: true
+                clickable: true
+                active: batteryCard.isOpen
+                onClicked: root.toggleCard(batteryCard, batteryBar)
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Battery.batteryIcon
+                    color: batteryBar.fgColor
+                    font {
+                        family: Theme.fontFamily
+                        pixelSize: Theme.fontSize
+                        bold: true
+                    }
                 }
 
-                MouseArea  {
-                    anchors { fill: parent }
-                    hoverEnabled: true
-                    onEntered: {
-                        batteryBar.hovered = true
-                    }
-                    onExited: {
-                        batteryBar.hovered = false
+                Text {
+                    width: Math.ceil(pctMetrics.width)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Battery.batteryValue + "%"
+                    horizontalAlignment: Text.AlignLeft
+                    color: batteryBar.fgColor
+                    font {
+                        family: Theme.fontFamily
+                        pixelSize: Theme.fontSize
+                        bold: true
+                        features: ({ "tnum": 1 })
                     }
                 }
             }
 
-            Text {
+            BarModule {
                 id: powerBar
-                text: ""
-                color: Theme.colFg
-                verticalAlignment: Text.AlignVCenter
-                font {
-                    family: Theme.fontFamily
-                    pixelSize: Theme.fontSize - 2
-                }
-                MouseArea {
-                    anchors { fill: parent }
-                    hoverEnabled: true
-                    onClicked: {
-                        Power.suspend()
-                    }
-                    onEntered: {
-                        powerBar.color = Theme.colHov
-                    }
-                    onExited: {
-                        powerBar.color = Theme.colFg
+                clickable: true
+                active: powerCard.isOpen
+                onClicked: root.toggleCard(powerCard, powerBar)
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "\uf011"
+                    color: powerBar.fgColor
+                    font {
+                        family: Theme.fontFamily
+                        pixelSize: Theme.fontSize - 2
                     }
                 }
             }
+        }
+    }
 
+    Item {
+        id: clockBar
+        anchors.centerIn: parent
+        width: Math.ceil(clockMetrics.width) + 16
+        height: root.implicitHeight
+        property bool hovered: clockArea.containsMouse
+        property bool active: clockCard.isOpen
+        readonly property color fgColor: (hovered || active) ? Theme.colHov : Theme.colFg
+
+        Text {
+            anchors.centerIn: parent
+            text: Clock.time
+            color: clockBar.fgColor
+            font {
+                family: Theme.fontFamily
+                pixelSize: Theme.fontSize
+                bold: true
+                features: ({ "tnum": 1 })
+            }
+        }
+
+        MouseArea {
+            id: clockArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.toggleCard(clockCard, clockBar)
+        }
+    }
+
+    ClockCard {
+        id: clockCard
+        bar: root
+        anchorItem: clockBar
+        onCardClosed: {
+            if (root.activeCard === clockCard)
+                root.activeCard = null;
+        }
+    }
+
+    BluetoothCard {
+        id: bluetoothCard
+        bar: root
+        anchorItem: btBar
+        onCardClosed: {
+            if (root.activeCard === bluetoothCard)
+                root.activeCard = null;
+        }
+    }
+
+    VpnCard {
+        id: vpnCard
+        bar: root
+        anchorItem: vpnBar
+        onCardClosed: {
+            if (root.activeCard === vpnCard)
+                root.activeCard = null;
+        }
+    }
+
+    WifiCard {
+        id: wifiCard
+        bar: root
+        anchorItem: wifiBar
+        onCardClosed: {
+            if (root.activeCard === wifiCard)
+                root.activeCard = null;
+        }
+    }
+
+    BatteryCard {
+        id: batteryCard
+        bar: root
+        anchorItem: batteryBar
+        onCardClosed: {
+            if (root.activeCard === batteryCard)
+                root.activeCard = null;
+        }
+    }
+
+    PowerCard {
+        id: powerCard
+        bar: root
+        anchorItem: powerBar
+        onCardClosed: {
+            if (root.activeCard === powerCard)
+                root.activeCard = null;
         }
     }
 
@@ -307,38 +514,9 @@ PanelWindow {
         id: mixer
         bar: root
         anchorItem: volumeBar
-    }
-
-    // Clock: direct child of the bar, so centerIn is legal here.
-    Text {
-        id: clockBar
-        property int formatIndex: 0
-
-        text: {
-            if (formatIndex === 0) return Clock.time
-            if (formatIndex === 1) return Clock.date
-            return Clock.day
-        }
-        anchors { centerIn: parent }
-        color: Theme.colFg
-        font {
-            family: Theme.fontFamily
-            pixelSize: Theme.fontSize
-            bold: true
-        }
-        MouseArea {
-            anchors { fill: parent }
-            hoverEnabled: true
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: (mouse) => {
-                Clock.clockUpdate()
-                if (mouse.button == Qt.LeftButton)
-                clockBar.formatIndex = (clockBar.formatIndex + 1) % 3;
-                else
-                clockBar.formatIndex = (clockBar.formatIndex + 2) % 3;
-            }
-            onEntered: clockBar.color = Theme.colHov
-            onExited: clockBar.color = Theme.colFg
+        onCardClosed: {
+            if (root.activeCard === mixer)
+                root.activeCard = null;
         }
     }
 }

@@ -1,61 +1,41 @@
 pragma Singleton
 
 import Quickshell
-import Quickshell.Io
 import QtQuick
 
 Singleton {
     id: root
-    property string time
-    property string date
-    property string day
 
-    function clockUpdate() {
-        dateProc.running = true
-        dayProc.running = true
-        timeProc.running = true
+    readonly property var weekdays: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+    readonly property var months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+    property string time: ""
+    property string seconds: ""
+    property string fullDate: ""
+    property int year: 2026
+    property int month: 0
+    property int day: 1
+
+    function pad2(n) {
+        return n < 10 ? "0" + n : String(n);
     }
 
-    Process {
-        id: dayProc
-        command: ["date", "+%A"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const value = this.text.trim()
-                root.day = value
-            }
-        }
+    function update() {
+        const d = new Date();
+        root.time = pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+        root.seconds = ":" + pad2(d.getSeconds());
+        root.fullDate = weekdays[d.getDay()] + " " + d.getDate() + " " + months[d.getMonth()] + " " + d.getFullYear();
+        root.year = d.getFullYear();
+        root.month = d.getMonth();
+        root.day = d.getDate();
     }
 
-    Process {
-        id: dateProc
-        command: ["date", "+%d/%m/%y"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const value = this.text.trim()
-                root.date = value
-            }
-        }
-    }
-
-    Process {
-        id: timeProc
-        command: ["date", "+%H:%M"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const value = this.text.trim()
-                root.time = value
-            }
-        }
-    }
+    Component.onCompleted: update()
 
     Timer {
         interval: 1000
         running: true
         repeat: true
-        onTriggered: timeProc.running = true
+        onTriggered: root.update()
     }
 }

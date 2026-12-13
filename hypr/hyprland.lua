@@ -256,7 +256,7 @@ hl.layer_rule({
 })
 
 hl.layer_rule({
-  match = { namespace = "^(qs-launcher|qs-launcher-glass|qs-mixer)$" },
+  match = { namespace = "^(qs-launcher|qs-launcher-glass|qs-card)$" },
   no_anim = true
 })
 

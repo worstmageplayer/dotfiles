@@ -9,7 +9,9 @@ Singleton {
 
     property int brightnessValue: 0
     property int maxBrightnessValue: 800
-    property string brightnessText: " " + Math.round(brightnessValue*100/maxBrightnessValue) + "%"
+    property int brightnessPercent: maxBrightnessValue > 0 ? Math.round(brightnessValue * 100 / maxBrightnessValue) : 0
+    property string brightnessIcon: "\uf185"
+    property string brightnessText: brightnessIcon + " " + brightnessPercent + "%"
 
     function brightnessUp() {
         brightnessUpProcess.running = true
