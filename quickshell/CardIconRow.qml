@@ -43,7 +43,7 @@ CardRow {
             name: root.icon
             size: 18
             strokeWidth: 1.63
-            cutColor: Theme.colBg
+            cutColor: root.iconInteractive && iconArea.containsMouse ? Theme.colSurface : Theme.colBg
             level: root.iconLevel
             off: root.iconOff
             charging: root.iconCharging
@@ -93,7 +93,8 @@ CardRow {
                     id: chevIcon
                     visible: root.pickable
                     anchors.verticalCenter: parent.verticalCenter
-                    name: root.expanded ? "chevron-up" : "chevron-down"
+                    name: "chevron-down"
+                    flipped: root.expanded
                     size: 14
                     strokeWidth: 1.20
                     color: Theme.colSubtle

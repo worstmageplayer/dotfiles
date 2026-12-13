@@ -85,6 +85,7 @@ CardRow {
         height: root.height
 
         Icon {
+            id: actionIcon
             visible: root.icon.length > 0
             anchors.centerIn: parent
             name: root.icon
@@ -156,6 +157,7 @@ CardRow {
         id: area
         onClicked: {
             if (!root.needsConfirm || root.confirming) {
+                actionIcon.trigger();
                 root.resetConfirm();
                 root.triggered();
             } else {
@@ -163,6 +165,7 @@ CardRow {
                 drainBar.scale = 1;
                 drainBar.opacity = 1;
                 root.confirming = true;
+                actionIcon.trigger();
                 root.confirmStarted();
                 drainAnim.restart();
             }

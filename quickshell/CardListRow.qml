@@ -72,6 +72,7 @@ CardRow {
         }
 
         Icon {
+            id: leadIcon
             visible: root.leadingIcon.length > 0
             anchors.centerIn: parent
             name: root.leadingIcon
@@ -118,6 +119,10 @@ CardRow {
 
     ClickArea {
         id: area
+        onEntered: {
+            if (root.leadingIcon === "external")
+                leadIcon.trigger();
+        }
         onClicked: root.clicked()
     }
 }

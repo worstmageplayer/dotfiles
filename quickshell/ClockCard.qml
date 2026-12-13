@@ -292,6 +292,7 @@ DropdownCard {
         }
 
         Icon {
+            id: hbIcon
             visible: hb.icon.length > 0
             anchors.centerIn: parent
             name: hb.icon
@@ -302,7 +303,10 @@ DropdownCard {
 
         ClickArea {
             id: hbArea
-            onClicked: hb.clicked()
+            onClicked: {
+                hbIcon.trigger();
+                hb.clicked();
+            }
         }
     }
 }
