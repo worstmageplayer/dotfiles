@@ -1,15 +1,21 @@
 pragma Singleton
 
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.UPower
 
 Singleton {
     id: root
 
     readonly property var laptopDevice: UPower.devices.values.find(d => d.isLaptopBattery) || UPower.displayDevice
+    readonly property string batPath: laptopDevice && laptopDevice.nativePath ? laptopDevice.nativePath : "BAT1"
     readonly property int batteryValue: laptopDevice ? Math.round(laptopDevice.percentage * 100) : 0
     readonly property bool isCharging: laptopDevice ? laptopDevice.state === UPowerDeviceState.Charging : false
     readonly property bool isDischarging: laptopDevice ? (laptopDevice.state === UPowerDeviceState.Discharging || laptopDevice.state === UPowerDeviceState.PendingDischarge) : false
+    property bool conservationSupported: false
+    property bool conservationMode: false
+    property bool conservationBusy: false
+
     readonly property string stateLabel: {
         if (!laptopDevice)
             return "Battery";
@@ -20,13 +26,17 @@ Singleton {
         case UPowerDeviceState.PendingDischarge:
             return "On battery";
         case UPowerDeviceState.FullyCharged:
-            return "Fully charged";
         case UPowerDeviceState.PendingCharge:
-            return "Plugged in";
+            if (batteryValue >= 99)
+                return "Fully charged";
+            if (conservationMode)
+                return "Charge limited";
+            return "Not charging";
         default:
             return "Battery";
         }
     }
+
     readonly property string batteryIcon: {
         if (root.isCharging) return "\udb80\udc84"
         if (root.batteryValue <= 10) return "\udb80\udc7a"
@@ -42,6 +52,26 @@ Singleton {
     }
     readonly property bool powerProfilesAvailable: PowerProfiles.hasPerformanceProfile
     readonly property var otherDevices: UPower.devices.values.filter(d => !d.isLaptopBattery && !d.powerSupply && d.isPresent)
+
+    function refreshConservation() {
+        chargeTypesFile.reload();
+    }
+
+    function toggleConservation() {
+        if (!conservationSupported || conservationBusy)
+            return;
+        conservationBusy = true;
+        conservationProc.command = [
+            "busctl", "call",
+            "org.freedesktop.UPower",
+            "/org/freedesktop/UPower/devices/battery_" + batPath,
+            "org.freedesktop.UPower.Device",
+            "EnableChargeThreshold",
+            "b",
+            conservationMode ? "false" : "true"
+        ];
+        conservationProc.running = true;
+    }
 
     function deviceIcon(type) {
         switch (type) {
@@ -70,5 +100,28 @@ Singleton {
         if (h > 0)
             return h + " h";
         return m + " min";
+    }
+
+    FileView {
+        id: chargeTypesFile
+        path: "/sys/class/power_supply/" + root.batPath + "/charge_types"
+        printErrors: false
+        onLoaded: {
+            const txt = text();
+            root.conservationSupported = txt.includes("Long_Life");
+            root.conservationMode = txt.includes("[Long_Life]");
+        }
+        onLoadFailed: {
+            root.conservationSupported = false;
+            root.conservationMode = false;
+        }
+    }
+
+    Process {
+        id: conservationProc
+        onExited: {
+            root.conservationBusy = false;
+            chargeTypesFile.reload();
+        }
     }
 }

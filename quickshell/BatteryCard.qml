@@ -18,10 +18,12 @@ DropdownCard {
         return 0;
     }
     readonly property string timeStr: Battery.formatDuration(timeSec)
-    readonly property int profBase: 3
-    readonly property int otherBase: Battery.powerProfilesAvailable ? 5 : 3
+    readonly property int profBase: Battery.conservationSupported ? 4 : 3
+    readonly property int otherBase: profBase + (Battery.powerProfilesAvailable ? 2 : 0)
 
     lastVi: otherBase + Math.max(1, Battery.otherDevices.length)
+
+    onCardOpened: Battery.refreshConservation()
 
     CardSection {
         card: root
@@ -76,6 +78,23 @@ DropdownCard {
                 visible: Boolean(root.dev && root.dev.energyCapacity > 0)
                 label: "Energy"
                 value: root.dev ? root.dev.energy.toFixed(1) + " / " + root.dev.energyCapacity.toFixed(1) + " Wh" : ""
+            }
+        }
+
+        CardList {
+            card: root
+            visible: Battery.conservationSupported
+            topPadding: 6
+            bottomPadding: 2
+
+            CardListRow {
+                card: root
+                vi: 3
+                label: "Conservation mode"
+                active: Battery.conservationMode
+                busy: Battery.conservationBusy
+                status: Battery.conservationMode ? "on" : "off"
+                onClicked: Battery.toggleConservation()
             }
         }
     }
