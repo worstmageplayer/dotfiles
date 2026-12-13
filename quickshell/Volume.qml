@@ -9,13 +9,15 @@ Singleton {
 
     property int volumeValue: Math.round((Pipewire.defaultAudioSink?.audio?.volume ?? 0) * 100)
     property bool volumeMuted: Pipewire.defaultAudioSink?.audio?.muted ?? false
-    property string volumeIcon: {
-        if (volumeMuted) return "\ueee8"
-        if (volumeValue === 0) return "\uf026"
-        if (volumeValue < 50) return "\uf027"
+    property string volumeIcon: iconFor(volumeValue, volumeMuted)
+    property string volumeText: volumeIcon + " " + volumeValue + "%"
+
+    function iconFor(value, muted) {
+        if (muted) return "\ueee8"
+        if (value === 0) return "\uf026"
+        if (value < 50) return "\uf027"
         return "\uf028"
     }
-    property string volumeText: volumeIcon + " " + volumeValue + "%"
 
     Process {
         id: volumeUpProcess

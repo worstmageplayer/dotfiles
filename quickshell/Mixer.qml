@@ -35,12 +35,19 @@ PanelWindow {
     property real winH: 0
     property bool idle: false
 
+    property bool outputListOpen: false
+    property bool inputListOpen: false
+
     readonly property PwNode sink: Pipewire.defaultAudioSink
     readonly property PwNode source: Pipewire.defaultAudioSource
     readonly property var sinks: Pipewire.nodes.values.filter(n => n.audio && n.isSink && !n.isStream)
+    readonly property var sources: Pipewire.nodes.values.filter(n => n.audio && !n.isSink && !n.isStream)
     readonly property var streams: Pipewire.nodes.values.filter(n => n.audio && n.isSink && n.isStream)
-    readonly property int appsBase: 2 + sinks.length
-    readonly property int micBase: appsBase + (streams.length > 0 ? streams.length + 1 : 0)
+    readonly property int outListCount: outputListOpen && sinks.length > 1 ? sinks.length : 0
+    readonly property int appsBase: 2 + outListCount
+    readonly property int inputBase: appsBase + (streams.length > 0 ? streams.length + 1 : 0)
+    readonly property int inListCount: inputListOpen && sources.length > 1 ? sources.length : 0
+    readonly property int lastVi: inputBase + (source !== null ? 1 + inListCount : 0)
 
     screen: bar.screen
     visible: cardVis
@@ -71,7 +78,7 @@ PanelWindow {
     }
 
     PwObjectTracker {
-        objects: [root.sink, root.source].concat(root.sinks.filter(s => s !== root.sink)).concat(root.streams).filter(o => o)
+        objects: [root.sink, root.source].concat(root.sinks.filter(s => s !== root.sink)).concat(root.sources.filter(s => s !== root.source)).concat(root.streams).filter(o => o)
     }
 
     HyprlandFocusGrab {
@@ -112,6 +119,12 @@ PanelWindow {
 
     function lineShift(vi) {
         return (1 - lineAp(vi)) * -8;
+    }
+
+    function deviceLabel(n) {
+        if (!n)
+            return "";
+        return n.description || n.nickname || n.name || "";
     }
 
     function nodeLabel(n) {
@@ -158,6 +171,8 @@ PanelWindow {
         if (isOpen)
             return;
         isOpen = true;
+        outputListOpen = false;
+        inputListOpen = false;
         const p = anchorItem.mapToItem(null, anchorItem.width / 2, 0);
         cardX = Math.max(cardW / 2 + 8, Math.min(bar.width - cardW / 2 - 8, p.x));
         showCard();
@@ -225,7 +240,7 @@ PanelWindow {
 
         if (cardH < winH && Math.abs(sp.ch.x - cardH) < 1)
             winH = cardH;
-        if (cardOn && clock - rowsAt > 0.5 + 0.024 * (micBase + 1) && Object.values(sp).every(s => Math.abs(s.x - s.t) < 0.05 && Math.abs(s.v) < 0.05))
+        if (cardOn && clock - rowsAt > 0.5 + 0.024 * (lastVi + 1) && Object.values(sp).every(s => Math.abs(s.x - s.t) < 0.05 && Math.abs(s.v) < 0.05))
             idle = true;
     }
 
@@ -276,13 +291,15 @@ PanelWindow {
             id: content
             x: (cardItem.width - root.cardW) / 2
             width: root.cardW
+            topPadding: 6
+            bottomPadding: 6
 
             Column {
                 width: root.cardW
                 leftPadding: 16
                 rightPadding: 16
-                topPadding: 16
-                bottomPadding: (root.streams.length > 0 || root.source !== null) ? 12 : 16
+                topPadding: 10
+                bottomPadding: 12
 
                 Header {
                     text: "Output"
@@ -291,21 +308,39 @@ PanelWindow {
 
                 Channel {
                     node: root.sink
-                    label: "Master"
-                    glyph: "\uf028"
+                    label: root.deviceLabel(root.sink)
+                    kind: "output"
+                    pickable: root.sinks.length > 1
+                    expanded: root.outputListOpen
+                    onToggled: root.outputListOpen = !root.outputListOpen
                     vi: 1
                 }
 
-                Repeater {
-                    model: ScriptModel {
-                        values: root.sinks
-                    }
+                Column {
+                    visible: root.outputListOpen && root.sinks.length > 1
+                    width: root.cardW - 32
+                    leftPadding: 38
+                    topPadding: 2
+                    bottomPadding: 4
+                    spacing: 2
 
-                    Device {
-                        required property var modelData
-                        required property int index
-                        node: modelData
-                        vi: 2 + index
+                    Repeater {
+                        model: ScriptModel {
+                            values: root.sinks
+                        }
+
+                        Device {
+                            required property var modelData
+                            required property int index
+                            node: modelData
+                            activeNode: root.sink
+                            vi: 2 + index
+                            onPicked: {
+                                if (root.sink?.id !== modelData.id)
+                                    Pipewire.preferredDefaultAudioSink = modelData;
+                                root.outputListOpen = false;
+                            }
+                        }
                     }
                 }
             }
@@ -322,8 +357,8 @@ PanelWindow {
                 width: root.cardW
                 leftPadding: 16
                 rightPadding: 16
-                topPadding: 12
-                bottomPadding: root.source !== null ? 12 : 16
+                topPadding: 10
+                bottomPadding: 12
 
                 Header {
                     text: "Apps"
@@ -340,8 +375,9 @@ PanelWindow {
                         required property int index
                         node: modelData
                         label: root.nodeLabel(modelData)
+                        kind: "app"
                         letter: (root.nodeLabel(modelData).charAt(0) || "?").toUpperCase()
-                        tileColor: Theme.colAccents[index % Theme.colAccents.length]
+                        tileColor: Theme.colAccents[Math.max(0, index) % Theme.colAccents.length]
                         vi: root.appsBase + 1 + index
                     }
                 }
@@ -359,21 +395,50 @@ PanelWindow {
                 width: root.cardW
                 leftPadding: 16
                 rightPadding: 16
-                topPadding: 12
-                bottomPadding: 16
+                topPadding: 10
+                bottomPadding: 12
 
                 Header {
-                    text: "Microphone"
-                    vi: root.micBase
+                    text: "Input"
+                    vi: root.inputBase
                 }
 
                 Channel {
                     node: root.source
-                    label: root.source ? (root.source.description || root.source.nickname || root.source.name || "") : ""
-                    glyph: "\uf130"
-                    glyphOn: "\uf130"
-                    glyphOff: "\uf131"
-                    vi: root.micBase + 1
+                    label: root.deviceLabel(root.source)
+                    kind: "input"
+                    pickable: root.sources.length > 1
+                    expanded: root.inputListOpen
+                    onToggled: root.inputListOpen = !root.inputListOpen
+                    vi: root.inputBase + 1
+                }
+
+                Column {
+                    visible: root.inputListOpen && root.sources.length > 1
+                    width: root.cardW - 32
+                    leftPadding: 38
+                    topPadding: 2
+                    bottomPadding: 4
+                    spacing: 2
+
+                    Repeater {
+                        model: ScriptModel {
+                            values: root.sources
+                        }
+
+                        Device {
+                            required property var modelData
+                            required property int index
+                            node: modelData
+                            activeNode: root.source
+                            vi: root.inputBase + 2 + index
+                            onPicked: {
+                                if (root.source?.id !== modelData.id)
+                                    Pipewire.preferredDefaultAudioSource = modelData;
+                                root.inputListOpen = false;
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -384,8 +449,9 @@ PanelWindow {
         property int vi: 0
         width: root.cardW - 32
         height: 24
-        leftPadding: 36
-        verticalAlignment: Text.AlignTop
+        leftPadding: 42
+        bottomPadding: 2
+        verticalAlignment: Text.AlignVCenter
         color: Theme.colSubtle
         font {
             family: Theme.fontFamily
@@ -402,14 +468,16 @@ PanelWindow {
         id: chan
         property PwNode node: null
         property string label: ""
-        property string glyph: ""
+        property string kind: "output"
         property string letter: ""
         property color tileColor: "transparent"
-        property string glyphOn: "\uf028"
-        property string glyphOff: "\ueee8"
+        property bool pickable: false
+        property bool expanded: false
         property int vi: 0
+        signal toggled()
         readonly property bool live: node !== null && node.audio !== null
         readonly property real vol: live && !isNaN(node.audio.volume) ? node.audio.volume : 0
+        readonly property int volPct: Math.round(vol * 100)
         readonly property bool muted: live ? Boolean(node.audio.muted) : false
 
         function setVolume(v) {
@@ -418,65 +486,144 @@ PanelWindow {
         }
 
         width: root.cardW - 32
-        height: 48
+        height: Math.max(32, midCol.implicitHeight) + 12
         opacity: root.lineOpacity(chan.vi)
         transform: Translate {
             y: root.lineShift(chan.vi)
         }
 
         Rectangle {
-            x: 0
-            width: 24
-            height: 24
-            radius: 7
+            x: -4
+            width: 32
+            height: 32
+            radius: 9
             anchors.verticalCenter: parent.verticalCenter
-            color: chan.tileColor
+            color: muteArea.containsMouse ? Theme.colSurface : "transparent"
+
+            Rectangle {
+                visible: chan.kind === "app"
+                anchors.centerIn: parent
+                width: 24
+                height: 24
+                radius: 7
+                color: chan.muted ? Theme.colSurface : chan.tileColor
+
+                Text {
+                    anchors.centerIn: parent
+                    text: chan.letter
+                    color: chan.muted ? Theme.colMuted : Theme.colBg
+                    font {
+                        family: Theme.fontFamily
+                        pixelSize: 12
+                        weight: Font.ExtraBold
+                    }
+                }
+
+                Rectangle {
+                    visible: chan.muted
+                    anchors.centerIn: parent
+                    width: 18
+                    height: 2
+                    radius: 1
+                    color: Theme.colRed
+                    rotation: -45
+                    antialiasing: true
+                }
+            }
 
             Text {
+                visible: chan.kind !== "app"
                 anchors.centerIn: parent
-                text: chan.letter !== "" ? chan.letter : chan.glyph
-                color: chan.letter !== "" ? Theme.colBg : Theme.colSubtle
+                text: chan.kind === "input" ? (chan.muted ? "\uf131" : "\uf130") : Volume.iconFor(chan.volPct, chan.muted)
+                color: chan.muted ? Theme.colRed : (muteArea.containsMouse ? Theme.colFg : Theme.colSubtle)
                 font {
                     family: Theme.fontFamily
-                    pixelSize: chan.letter !== "" ? 12 : 15
-                    bold: true
+                    pixelSize: 18
+                }
+            }
+
+            MouseArea {
+                id: muteArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (chan.live)
+                        chan.node.audio.muted = !chan.muted;
                 }
             }
         }
 
-        Item {
-            x: 36
-            width: parent.width - 80
-            height: parent.height
+        Column {
+            id: midCol
+            x: 42
+            width: parent.width - 42
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 7
 
-            Text {
-                y: 6
-                width: Math.max(0, parent.width - valueText.implicitWidth - 10)
-                text: chan.label
-                elide: Text.ElideRight
-                color: Theme.colFg
-                font {
-                    family: Theme.fontFamily
-                    pixelSize: 13
-                    bold: true
+            Item {
+                id: topRow
+                width: parent.width
+                height: Math.max(nameText.implicitHeight, valueText.implicitHeight)
+
+                Row {
+                    id: nameRow
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6
+                    readonly property real maxW: Math.max(0, topRow.width - valueText.implicitWidth - 10)
+
+                    Text {
+                        id: nameText
+                        width: Math.min(implicitWidth, Math.max(0, nameRow.maxW - (chan.pickable ? chevText.implicitWidth + 6 : 0)))
+                        text: chan.label
+                        elide: Text.ElideRight
+                        color: chan.pickable && nameArea.containsMouse ? Theme.colHov : Theme.colFg
+                        font {
+                            family: Theme.fontFamily
+                            pixelSize: 13
+                            bold: true
+                        }
+                    }
+
+                    Text {
+                        id: chevText
+                        visible: chan.pickable
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: chan.expanded ? "\uf077" : "\uf078"
+                        color: Theme.colSubtle
+                        font {
+                            family: Theme.fontFamily
+                            pixelSize: 10
+                        }
+                    }
                 }
-            }
 
-            Text {
-                id: valueText
-                y: 7
-                anchors.right: parent.right
-                text: chan.muted ? "muted" : Math.round(chan.vol * 100) + "%"
-                color: Theme.colSubtle
-                font {
-                    family: Theme.fontFamily
-                    pixelSize: 12
-                    features: ({ "tnum": 1 })
+                MouseArea {
+                    id: nameArea
+                    anchors.fill: nameRow
+                    enabled: chan.pickable
+                    hoverEnabled: chan.pickable
+                    cursorShape: chan.pickable ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: chan.toggled()
+                }
+
+                Text {
+                    id: valueText
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: chan.volPct + "%"
+                    color: chan.muted ? Theme.colMuted : Theme.colSubtle
+                    font {
+                        family: Theme.fontFamily
+                        pixelSize: 12
+                        weight: Font.Medium
+                        features: ({ "tnum": 1 })
+                    }
                 }
             }
 
             Rectangle {
-                y: 33
                 width: parent.width
                 height: 6
                 radius: 3
@@ -486,7 +633,7 @@ PanelWindow {
                     width: parent.width * root.clamp01(chan.vol)
                     height: parent.height
                     radius: 3
-                    color: chan.muted ? (sliderArea.containsMouse || sliderArea.pressed ? Theme.colSubtle : Theme.colMuted) : (sliderArea.containsMouse || sliderArea.pressed ? Qt.lighter(Theme.colHov, 1.06) : Theme.colHov)
+                    color: chan.muted ? Theme.colMuted : (sliderArea.containsMouse || sliderArea.pressed ? Qt.lighter(Theme.colHov, 1.06) : Theme.colHov)
                     Behavior on color {
                         ColorAnimation {
                             duration: 150
@@ -518,60 +665,34 @@ PanelWindow {
                 }
             }
         }
-
-        Rectangle {
-            x: parent.width - 32
-            width: 32
-            height: 32
-            radius: 8
-            anchors.verticalCenter: parent.verticalCenter
-            color: muteArea.containsMouse ? Theme.colSurface : "transparent"
-
-            Text {
-                anchors.centerIn: parent
-                text: chan.muted ? chan.glyphOff : chan.glyphOn
-                color: chan.muted ? Theme.colRed : (muteArea.containsMouse ? Theme.colFg : Theme.colSubtle)
-                font {
-                    family: Theme.fontFamily
-                    pixelSize: 15
-                }
-            }
-
-            MouseArea {
-                id: muteArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (chan.live)
-                        chan.node.audio.muted = !chan.muted;
-                }
-            }
-        }
     }
 
-    component Device: Item {
+    component Device: Rectangle {
         id: dev
         property PwNode node: null
+        property PwNode activeNode: null
         property int vi: 0
-        readonly property bool active: root.sink !== null && node !== null && root.sink.id === node.id
+        signal picked()
+        readonly property bool active: activeNode !== null && node !== null && activeNode.id === node.id
 
-        width: root.cardW - 32
-        height: 32
+        width: root.cardW - 32 - 38
+        height: 30
+        radius: 8
+        color: devArea.containsMouse ? Theme.colSurface : "transparent"
         opacity: root.lineOpacity(dev.vi)
         transform: Translate {
             y: root.lineShift(dev.vi)
         }
 
         Rectangle {
-            x: 6
+            x: 8
             width: 12
             height: 12
             radius: 6
             anchors.verticalCenter: parent.verticalCenter
             color: "transparent"
             border.width: 1.5
-            border.color: dev.active || devArea.containsMouse ? Theme.colHov : Theme.colMuted
+            border.color: dev.active ? Theme.colHov : Theme.colMuted
 
             Rectangle {
                 anchors.centerIn: parent
@@ -584,15 +705,15 @@ PanelWindow {
         }
 
         Text {
-            x: 36
-            width: parent.width - 80
+            x: 32
+            width: parent.width - 40
             anchors.verticalCenter: parent.verticalCenter
-            text: dev.node ? (dev.node.description || dev.node.nickname || dev.node.name || "") : ""
+            text: root.deviceLabel(dev.node)
             elide: Text.ElideRight
             color: dev.active ? Theme.colFg : Theme.colSubtle
             font {
                 family: Theme.fontFamily
-                pixelSize: 13
+                pixelSize: 12
                 bold: true
             }
         }
@@ -602,10 +723,7 @@ PanelWindow {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: {
-                if (dev.node && !dev.active)
-                    Pipewire.preferredDefaultAudioSink = dev.node;
-            }
+            onClicked: dev.picked()
         }
     }
 }
