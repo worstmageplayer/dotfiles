@@ -238,7 +238,7 @@ PanelWindow {
                             Volume.volumeDown()
                         }
                     }
-                    onClicked: Volume.volumeMute()
+                    onClicked: mixer.toggle()
                     onEntered: volumeBar.color = Theme.colHov
                     onExited: volumeBar.color = Theme.colFg
                 }
@@ -296,6 +296,12 @@ PanelWindow {
             }
 
         }
+    }
+
+    Mixer {
+        id: mixer
+        bar: root
+        anchorItem: volumeBar
     }
 
     // Clock: direct child of the bar, so centerIn is legal here.
