@@ -14,6 +14,7 @@ Column {
         width: root.width
         height: 1
         color: Theme.colSurface
+        opacity: root.parent && root.parent.cardHost ? root.parent.cardHost.lineOpacity(0) : 1
     }
 
     Column {
