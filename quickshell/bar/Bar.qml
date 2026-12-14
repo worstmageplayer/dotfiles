@@ -119,7 +119,7 @@ PanelWindow {
             BarModule {
                 id: brightnessBar
                 itemSpacing: Theme.barCompactGap
-                onWheeled: delta => BrightnessService.step(delta)
+                onStepped: steps => BrightnessService.step(steps)
 
                 BarIcon {
                     name: "brightness"
@@ -127,11 +127,8 @@ PanelWindow {
                     color: brightnessBar.fgColor
                 }
 
-                BarText {
-                    width: Math.ceil(pctMetrics.width)
-                    horizontalAlignment: Text.AlignRight
-                    tnum: true
-                    text: BrightnessService.percent + "%"
+                BarPercent {
+                    value: BrightnessService.percent
                     color: brightnessBar.fgColor
                 }
             }
@@ -141,7 +138,7 @@ PanelWindow {
                 card: volumeCard
                 itemSpacing: Theme.barCompactGap
                 dimmed: AudioService.muted
-                onWheeled: delta => AudioService.stepVolume(delta > 0 ? 1 : -1)
+                onStepped: steps => AudioService.stepVolume(AudioService.defaultSink, steps)
 
                 BarIcon {
                     name: "volume"
@@ -150,11 +147,8 @@ PanelWindow {
                     color: volumeBar.fgColor
                 }
 
-                BarText {
-                    width: Math.ceil(pctMetrics.width)
-                    horizontalAlignment: Text.AlignRight
-                    tnum: true
-                    text: AudioService.volumePercent + "%"
+                BarPercent {
+                    value: AudioService.volumePercent
                     color: volumeBar.fgColor
                 }
             }
@@ -172,11 +166,8 @@ PanelWindow {
                     color: batteryBar.fgColor
                 }
 
-                BarText {
-                    width: Math.ceil(pctMetrics.width)
-                    horizontalAlignment: Text.AlignRight
-                    tnum: true
-                    text: BatteryService.percent + "%"
+                BarPercent {
+                    value: BatteryService.percent
                     color: batteryBar.fgColor
                 }
             }
@@ -215,6 +206,14 @@ PanelWindow {
     BatteryCard { id: batteryCard; bar: root; anchorItem: batteryBar }
     PowerCard { id: powerCard; bar: root; anchorItem: powerBar }
     VolumeCard { id: volumeCard; bar: root; anchorItem: volumeBar }
+
+    component BarPercent: BarText {
+        property int value: 0
+        width: Math.ceil(pctMetrics.width)
+        horizontalAlignment: Text.AlignRight
+        tnum: true
+        text: value + "%"
+    }
 
     component BarIcon: Icon {
         anchors.verticalCenter: parent.verticalCenter

@@ -13,9 +13,9 @@ CardRow {
     signal confirmStarted()
     signal triggered()
 
-    x: -4
-    width: parent ? parent.width + 8 : 0
-    height: 40
+    x: -Theme.cardBleed
+    width: parent ? parent.width + 2 * Theme.cardBleed : 0
+    height: Theme.actionRowHeight
 
     function resetConfirm() {
         drainAnim.stop();
@@ -25,10 +25,25 @@ CardRow {
         drainBar.opacity = 1;
     }
 
-    Rectangle {
+    HoverSurface {
+        id: hover
         anchors.fill: parent
-        radius: Theme.radiusLg
-        color: !root.confirming && area.containsMouse ? Theme.colSurface : "transparent"
+        showFill: !root.confirming
+        onClicked: {
+            if (!root.needsConfirm || root.confirming) {
+                actionIcon.trigger();
+                root.resetConfirm();
+                root.triggered();
+            } else {
+                drainBar.width = root.width;
+                drainBar.scale = 1;
+                drainBar.opacity = 1;
+                root.confirming = true;
+                actionIcon.trigger();
+                root.confirmStarted();
+                drainAnim.restart();
+            }
+        }
     }
 
     Rectangle {
@@ -92,15 +107,15 @@ CardRow {
             name: root.icon
             size: Theme.iconRowSize
             strokeWidth: Theme.iconRowStroke
-            cutColor: root.confirming ? Theme.colRedBg : (area.containsMouse ? Theme.colSurface : Theme.colBg)
-            color: root.confirming ? Theme.colRed : (area.containsMouse ? Theme.colFg : Theme.colText2)
+            cutColor: root.confirming ? Theme.colRedBg : hover.backdrop
+            color: root.confirming ? Theme.colRed : hover.ink
         }
     }
 
     Item {
         id: labelArea
-        x: Theme.cardIconCol + 4
-        width: Math.max(0, parent.width - (Theme.cardIconCol + 4) - 8 - (valText.visible ? valText.implicitWidth + 10 : 0))
+        x: Theme.cardIconCol + Theme.cardBleed
+        width: Math.max(0, parent.width - x - 8 - (valText.visible ? valText.implicitWidth + 10 : 0))
         height: parent.height
         readonly property real splitX: root.confirming ? Math.max(0, Math.min(width, drainBar.width - x)) : 0
 
@@ -152,24 +167,5 @@ CardRow {
         text: root.value
         color: Theme.colSubtle
         font.weight: Font.Medium
-    }
-
-    ClickArea {
-        id: area
-        onClicked: {
-            if (!root.needsConfirm || root.confirming) {
-                actionIcon.trigger();
-                root.resetConfirm();
-                root.triggered();
-            } else {
-                drainBar.width = root.width;
-                drainBar.scale = 1;
-                drainBar.opacity = 1;
-                root.confirming = true;
-                actionIcon.trigger();
-                root.confirmStarted();
-                drainAnim.restart();
-            }
-        }
     }
 }

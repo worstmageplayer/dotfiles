@@ -14,8 +14,6 @@ DropdownCard {
     property var pendingNet: null
     property bool pendingWasKnown: false
 
-    trackContentHeight: true
-
     function clearDrawers() {
         expandedSsid = "";
         pwSsid = "";
@@ -81,11 +79,9 @@ DropdownCard {
     CardSection {
         CardHeader {
             text: "Wi-Fi"
-            vi: 0
         }
 
         CardIconRow {
-            vi: 1
             icon: "wifi"
             iconInteractive: true
             iconOff: !WifiService.enabled
@@ -102,7 +98,6 @@ DropdownCard {
 
         CardEmpty {
             visible: WifiService.enabled && WifiService.networks.length === 0
-            vi: 2
             text: "Scanning for networks..."
         }
 
@@ -127,7 +122,6 @@ DropdownCard {
 
                     CardListRow {
                         id: netRow
-                        vi: 2 + netItem.index
                         label: netItem.modelData.name
                         active: netItem.modelData.connected
                         busy: netItem.busy
@@ -183,7 +177,7 @@ DropdownCard {
 
                         Row {
                             id: actRow
-                            leftPadding: 32
+                            leftPadding: Theme.cardListTextX
                             topPadding: 2
                             bottomPadding: 6
                             spacing: 6
@@ -239,7 +233,7 @@ DropdownCard {
                         Column {
                             id: pwCol
                             width: parent.width
-                            leftPadding: 32
+                            leftPadding: Theme.cardListTextX
                             rightPadding: 8
                             topPadding: 2
                             bottomPadding: 6
@@ -251,7 +245,7 @@ DropdownCard {
 
                                 Rectangle {
                                     width: Math.max(0, parent.width - connectBtn.width - 6)
-                                    height: 28
+                                    height: Theme.buttonHeight
                                     radius: Theme.radiusMd
                                     color: Theme.colCrust
                                     border.width: 1.5

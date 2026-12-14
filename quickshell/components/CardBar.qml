@@ -15,13 +15,13 @@ Rectangle {
 
     width: parent ? parent.width : 0
     height: 6
-    radius: 3
+    radius: height / 2
     color: Theme.colSurface
 
     Rectangle {
         width: parent.width * Math.max(0, Math.min(1, root.value))
         height: parent.height
-        radius: 3
+        radius: height / 2
         color: {
             if (root.muted)
                 return root.interactive && root.hovered ? Theme.colSubtle : Theme.colMuted;
@@ -36,27 +36,18 @@ Rectangle {
         }
     }
 
-    MouseArea {
+    WheelArea {
         id: area
-        anchors.fill: parent
         anchors.topMargin: -7
         anchors.bottomMargin: -7
         enabled: root.interactive
         hoverEnabled: root.interactive
         cursorShape: root.interactive ? Qt.SizeHorCursor : Qt.ArrowCursor
-        property real wheelAcc: 0
         onPressed: mouse => root.moved(Math.max(0, Math.min(1, mouse.x / width)))
         onPositionChanged: mouse => {
             if (pressed)
                 root.moved(Math.max(0, Math.min(1, mouse.x / width)));
         }
-        onWheel: wheel => {
-            wheelAcc += wheel.angleDelta.y;
-            const steps = Math.trunc(wheelAcc / 120);
-            if (steps !== 0) {
-                wheelAcc -= steps * 120;
-                root.wheeled(steps);
-            }
-        }
+        onStepped: steps => root.wheeled(steps)
     }
 }

@@ -1,22 +1,18 @@
 import QtQuick
 import qs
 
-Rectangle {
+HoverSurface {
     id: root
 
     property string label: ""
     property bool danger: false
     property bool primary: false
-    signal clicked()
 
     width: labelText.implicitWidth + 20
-    height: 28
+    height: Theme.buttonHeight
     radius: Theme.radiusMd
-    color: {
-        if (primary)
-            return area.containsMouse ? Theme.fillHover : Theme.colHov;
-        return area.containsMouse ? Theme.colSurfaceHi : Theme.colSurface;
-    }
+    restFill: primary ? Theme.colHov : Theme.colSurface
+    hoverFill: primary ? Theme.fillHover : Theme.colSurfaceHi
 
     UiText {
         id: labelText
@@ -24,10 +20,5 @@ Rectangle {
         text: root.label
         color: root.primary ? Theme.colBg : (root.danger ? Theme.colRed : Theme.colFg)
         font.bold: true
-    }
-
-    ClickArea {
-        id: area
-        onClicked: root.clicked()
     }
 }

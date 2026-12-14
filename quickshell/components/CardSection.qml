@@ -9,12 +9,14 @@ Column {
 
     width: parent ? parent.width : Theme.cardWidth
 
-    Rectangle {
+    CardRow {
         visible: root.showDivider
-        width: root.width
         height: 1
-        color: Theme.colSurface
-        opacity: root.parent && root.parent.cardHost ? root.parent.cardHost.lineOpacity(0) : 1
+
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.colSurface
+        }
     }
 
     Column {

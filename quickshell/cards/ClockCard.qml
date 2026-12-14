@@ -69,7 +69,6 @@ DropdownCard {
 
     CardSection {
         CardIconRow {
-            vi: 0
 
             Column {
                 width: parent.width
@@ -117,18 +116,9 @@ DropdownCard {
             width: parent.width
             height: calSecCol.implicitHeight
 
-            MouseArea {
-                anchors.fill: parent
+            WheelArea {
                 acceptedButtons: Qt.NoButton
-                property real wheelAcc: 0
-                onWheel: wheel => {
-                    wheelAcc += wheel.angleDelta.y;
-                    const steps = Math.trunc(wheelAcc / 120);
-                    if (steps !== 0) {
-                        wheelAcc -= steps * 120;
-                        root.shiftMonth(-steps);
-                    }
-                }
+                onStepped: steps => root.shiftMonth(-steps)
             }
 
             Column {
@@ -137,44 +127,43 @@ DropdownCard {
 
                 CardHeader {
                     text: root.monthTitle
-                    vi: 1
 
                     HeaderButton {
                         visible: !root.isCurrentMonth
                         text: "Today"
-                        onClicked: root.goToday()
+                        onActivated: root.goToday()
                     }
 
                     HeaderButton {
                         icon: "chevron-left"
-                        onClicked: root.shiftMonth(-1)
+                        onActivated: root.shiftMonth(-1)
                     }
 
                     HeaderButton {
                         icon: "chevron-right"
-                        onClicked: root.shiftMonth(1)
+                        onActivated: root.shiftMonth(1)
                     }
                 }
 
                 CardRow {
-                    vi: 2
                     height: calGrid.implicitHeight
 
                     Column {
                         id: calGrid
-                        x: -4
-                        width: parent.width + 4
+                        readonly property real labelW: Theme.cardIconCol + Theme.cardBleed
+                        readonly property real dayW: (width - labelW) / 7
+                        x: -Theme.cardBleed
+                        width: parent.width + Theme.cardBleed
                         topPadding: 4
                         spacing: 2
-                        readonly property real dayW: (width - (Theme.cardIconCol + 4)) / 7
 
                         Row {
                             width: parent.width
-                            height: 22
+                            height: Theme.controlHeight
 
                             Item {
-                                width: Theme.cardIconCol + 4
-                                height: 22
+                                width: calGrid.labelW
+                                height: Theme.controlHeight
                             }
 
                             Repeater {
@@ -183,7 +172,7 @@ DropdownCard {
                                 UiText {
                                     required property string modelData
                                     width: calGrid.dayW
-                                    height: 22
+                                    height: Theme.controlHeight
                                     horizontalAlignment: Text.AlignHCenter
                                     verticalAlignment: Text.AlignVCenter
                                     text: modelData
@@ -201,15 +190,15 @@ DropdownCard {
                                 required property int index
                                 readonly property var wkData: root.weeks[index]
                                 width: parent.width
-                                height: 30
+                                height: Theme.rowHeight
 
                                 Item {
-                                    width: Theme.cardIconCol + 4
-                                    height: 30
+                                    width: calGrid.labelW
+                                    height: Theme.rowHeight
 
                                     UiText {
-                                        width: 32
-                                        height: 30
+                                        width: Theme.cardTile
+                                        height: Theme.rowHeight
                                         horizontalAlignment: Text.AlignHCenter
                                         verticalAlignment: Text.AlignVCenter
                                         text: wkRow.wkData ? String(wkRow.wkData.wk) : ""
@@ -226,14 +215,14 @@ DropdownCard {
                                         required property int index
                                         readonly property var dayData: wkRow.wkData ? wkRow.wkData.days[index] : null
                                         width: calGrid.dayW
-                                        height: 30
+                                        height: Theme.rowHeight
 
                                         Rectangle {
                                             visible: dayData ? dayData.today : false
                                             anchors.centerIn: parent
-                                            width: 28
-                                            height: 28
-                                            radius: 14
+                                            width: Theme.buttonHeight
+                                            height: Theme.buttonHeight
+                                            radius: width / 2
                                             color: Theme.colHov
                                         }
 
@@ -264,23 +253,27 @@ DropdownCard {
         }
     }
 
-    component HeaderButton: Rectangle {
+    component HeaderButton: HoverSurface {
         id: hb
         property string text: ""
         property string icon: ""
-        signal clicked()
+        signal activated()
 
-        width: icon.length > 0 ? 22 : Math.max(22, hbText.implicitWidth + 12)
-        height: 22
+        width: icon.length > 0 ? Theme.controlHeight : Math.max(Theme.controlHeight, hbText.implicitWidth + 12)
+        height: Theme.controlHeight
         radius: Theme.radiusSm
-        color: hbArea.containsMouse ? Theme.colSurface : "transparent"
+        restInk: Theme.colSubtle
+        onClicked: {
+            hbIcon.trigger();
+            hb.activated();
+        }
 
         UiText {
             id: hbText
             visible: hb.icon.length === 0
             anchors.centerIn: parent
             text: hb.text
-            color: hbArea.containsMouse ? Theme.colFg : Theme.colSubtle
+            color: hb.ink
             font.bold: true
         }
 
@@ -291,15 +284,8 @@ DropdownCard {
             name: hb.icon
             size: Theme.iconListSize
             strokeWidth: Theme.iconListStroke
-            color: hbArea.containsMouse ? Theme.colFg : Theme.colSubtle
-        }
-
-        ClickArea {
-            id: hbArea
-            onClicked: {
-                hbIcon.trigger();
-                hb.clicked();
-            }
+            cutColor: hb.backdrop
+            color: hb.ink
         }
     }
 }

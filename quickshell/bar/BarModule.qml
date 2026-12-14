@@ -1,18 +1,18 @@
 import QtQuick
 import QtQuick.Layouts
 import qs
+import qs.components
 
 Item {
     id: mod
 
     property var card: null
-    property bool clickable: card !== null
+    readonly property bool clickable: card !== null
     property bool active: card !== null && card.isOpen
     property bool dimmed: false
     property int itemSpacing: Theme.barGap
     default property alias contentData: innerRow.data
-    signal clicked()
-    signal wheeled(int delta)
+    signal stepped(int steps)
 
     readonly property bool hovered: modArea.containsMouse
     readonly property color fgColor: {
@@ -31,17 +31,14 @@ Item {
         spacing: mod.itemSpacing
     }
 
-    MouseArea {
+    WheelArea {
         id: modArea
-        anchors.fill: parent
         hoverEnabled: mod.clickable
         cursorShape: mod.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: {
             if (mod.card)
                 mod.card.toggle();
-            if (mod.clickable)
-                mod.clicked();
         }
-        onWheel: event => mod.wheeled(event.angleDelta.y)
+        onStepped: steps => mod.stepped(steps)
     }
 }

@@ -23,15 +23,17 @@ CardRow {
     signal iconClicked()
     signal labelClicked()
 
-    height: Math.max(32, midCol.implicitHeight) + 12
+    height: Math.max(Theme.cardTile, midCol.implicitHeight) + 12
 
-    Rectangle {
-        x: -4
-        width: 32
-        height: 32
+    HoverSurface {
+        id: tile
+        x: -Theme.cardBleed
+        width: Theme.cardTile
+        height: Theme.cardTile
         radius: 9
         anchors.verticalCenter: parent.verticalCenter
-        color: root.iconInteractive && iconArea.containsMouse ? Theme.colSurface : "transparent"
+        interactive: root.iconInteractive
+        onClicked: root.iconClicked()
 
         Item {
             id: customIcon
@@ -44,19 +46,13 @@ CardRow {
             name: root.icon
             size: Theme.iconRowSize
             strokeWidth: Theme.iconRowStroke
-            cutColor: root.iconInteractive && iconArea.containsMouse ? Theme.colSurface : Theme.colBg
+            cutColor: tile.backdrop
             level: root.iconLevel
             off: root.iconOff
             charging: root.iconCharging
             connected: root.iconConnected
             low: root.iconLow
-            color: root.iconOff ? Theme.colRed : (root.iconInteractive && iconArea.containsMouse ? Theme.colFg : Theme.colText2)
-        }
-
-        ClickArea {
-            id: iconArea
-            enabled: root.iconInteractive
-            onClicked: root.iconClicked()
+            color: root.iconOff ? Theme.colRed : tile.ink
         }
     }
 

@@ -30,12 +30,12 @@ Singleton {
         node.audio.volume = Math.max(0, Math.min(1, value));
     }
 
-    function stepVolume(deltaPercent) {
-        const audio = defaultSink?.audio;
+    function stepVolume(node, steps) {
+        const audio = node?.audio;
         if (!audio || isNaN(audio.volume))
             return;
-        const next = (Math.round(audio.volume * 100) + deltaPercent) / 100;
-        audio.volume = deltaPercent > 0 ? Math.max(0, Math.min(1, next)) : Math.max(0, next);
+        const next = (Math.round(audio.volume * 100) + steps) / 100;
+        audio.volume = steps > 0 ? Math.max(0, Math.min(1, next)) : Math.max(0, next);
     }
 
     function toggleMute(node) {

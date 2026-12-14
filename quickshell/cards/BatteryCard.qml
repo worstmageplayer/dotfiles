@@ -8,19 +8,14 @@ import qs.services
 DropdownCard {
     id: root
 
-    readonly property int profBase: BatteryService.conservationSupported ? 4 : 3
-    readonly property int otherBase: profBase + (BatteryService.powerProfilesAvailable ? 2 : 0)
-
     onCardOpened: BatteryService.refreshConservation()
 
     CardSection {
         CardHeader {
             text: "Battery"
-            vi: 0
         }
 
         CardIconRow {
-            vi: 1
             icon: "battery"
             iconLevel: BatteryService.percent / 100
             iconCharging: BatteryService.charging
@@ -35,7 +30,6 @@ DropdownCard {
         }
 
         CardRow {
-            vi: 2
             height: statsCol.implicitHeight
 
             Column {
@@ -76,7 +70,6 @@ DropdownCard {
             bottomPadding: 2
 
             CardListRow {
-                vi: 3
                 label: "Conservation mode"
                 active: BatteryService.conservationMode
                 busy: BatteryService.conservationBusy
@@ -92,17 +85,15 @@ DropdownCard {
 
         CardHeader {
             text: "Power mode"
-            vi: root.profBase
         }
 
         CardRow {
-            vi: root.profBase + 1
-            height: 34
+            height: Theme.buttonHeight + 6
 
             Rectangle {
                 x: Theme.cardIconCol
                 width: parent.width - Theme.cardIconCol
-                height: 34
+                height: parent.height
                 radius: Theme.radiusLg
                 color: Theme.colCrust
 
@@ -111,6 +102,7 @@ DropdownCard {
                     anchors.fill: parent
                     anchors.margins: 3
                     readonly property real btnW: (width - 8) / 3
+                    readonly property real btnRadius: Theme.radiusLg - anchors.margins
                     readonly property int activeIdx: {
                         if (PowerProfiles.profile === PowerProfile.PowerSaver)
                             return 0;
@@ -123,8 +115,8 @@ DropdownCard {
                         x: segInner.activeIdx * (segInner.btnW + 4)
                         y: 0
                         width: segInner.btnW
-                        height: 28
-                        radius: 7
+                        height: Theme.buttonHeight
+                        radius: segInner.btnRadius
                         color: Theme.colHov
 
                         Behavior on x {
@@ -141,18 +133,21 @@ DropdownCard {
 
                         ProfileBtn {
                             width: segInner.btnW
+                            radius: segInner.btnRadius
                             label: "Saver"
                             profile: PowerProfile.PowerSaver
                         }
 
                         ProfileBtn {
                             width: segInner.btnW
+                            radius: segInner.btnRadius
                             label: "Balanced"
                             profile: PowerProfile.Balanced
                         }
 
                         ProfileBtn {
                             width: segInner.btnW
+                            radius: segInner.btnRadius
                             label: "Performance"
                             profile: PowerProfile.Performance
                         }
@@ -167,12 +162,10 @@ DropdownCard {
 
         CardHeader {
             text: "Other devices"
-            vi: root.otherBase
         }
 
         CardEmpty {
             visible: BatteryService.otherDevices.length === 0
-            vi: root.otherBase + 1
             text: "No other devices"
         }
 
@@ -185,7 +178,6 @@ DropdownCard {
                 required property var modelData
                 required property int index
                 readonly property int pct: Math.round(modelData.percentage * 100)
-                vi: root.otherBase + 1 + index
                 icon: BatteryService.deviceIcon(modelData.type)
                 iconLevel: modelData.percentage
                 iconLow: pct <= BatteryService.lowThreshold
@@ -205,7 +197,7 @@ DropdownCard {
         property string label: ""
         property string value: ""
         width: parent ? parent.width : 0
-        height: 22
+        height: Theme.controlHeight
 
         UiText {
             anchors.left: parent.left
@@ -224,20 +216,20 @@ DropdownCard {
         }
     }
 
-    component ProfileBtn: Rectangle {
+    component ProfileBtn: HoverSurface {
         id: pb
         property string label: ""
         property int profile: PowerProfile.Balanced
         readonly property bool selected: PowerProfiles.profile === profile
 
-        height: 28
-        radius: 7
-        color: !selected && pbArea.containsMouse ? Theme.colSurface : "transparent"
+        height: Theme.buttonHeight
+        showFill: !selected
+        onClicked: PowerProfiles.profile = pb.profile
 
         UiText {
             anchors.centerIn: parent
             text: pb.label
-            color: pb.selected ? Theme.colBg : (pbArea.containsMouse ? Theme.colFg : Theme.colText2)
+            color: pb.selected ? Theme.colBg : pb.ink
             font.bold: true
 
             Behavior on color {
@@ -245,11 +237,6 @@ DropdownCard {
                     duration: 140
                 }
             }
-        }
-
-        ClickArea {
-            id: pbArea
-            onClicked: PowerProfiles.profile = pb.profile
         }
     }
 }

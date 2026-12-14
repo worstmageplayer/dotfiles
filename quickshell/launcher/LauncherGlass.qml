@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import qs
 
 PanelWindow {
     id: win
@@ -44,7 +45,7 @@ PanelWindow {
         property vector4d fr1: win.launcher.fallRot1
         property vector4d ff0: win.launcher.fallFade0
         property vector4d ff1: win.launcher.fallFade1
-        property vector4d tint: Qt.vector4d(0x1e / 255, 0x1e / 255, 0x2e / 255, 1)
+        property vector4d tint: Qt.vector4d(Theme.colBase.r, Theme.colBase.g, Theme.colBase.b, 1)
         property real pillOn: win.launcher.pillOn
         property real cardOn: win.launcher.cardMask
         property real selOn: win.launcher.selOn

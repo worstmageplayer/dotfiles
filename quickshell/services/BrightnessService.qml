@@ -9,12 +9,20 @@ Singleton {
     property int currentValue: 0
     property int maxValue: 800
     readonly property int percent: maxValue > 0 ? Math.round(currentValue * 100 / maxValue) : 0
+    property int pendingSteps: 0
 
-    function step(delta) {
-        if (delta > 0)
-            upProc.running = true;
-        else if (delta < 0)
-            downProc.running = true;
+    function step(steps) {
+        pendingSteps += steps;
+        flush();
+    }
+
+    function flush() {
+        if (setProc.running || pendingSteps === 0)
+            return;
+        const n = pendingSteps;
+        pendingSteps = 0;
+        setProc.command = ["brightnessctl", "set", Math.abs(n) + "%" + (n > 0 ? "+" : "-")];
+        setProc.running = true;
     }
 
     Process {
@@ -30,15 +38,11 @@ Singleton {
     }
 
     Process {
-        id: upProc
-        command: ["brightnessctl", "set", "1%+"]
-        onExited: getProc.running = true
-    }
-
-    Process {
-        id: downProc
-        command: ["brightnessctl", "set", "1%-"]
-        onExited: getProc.running = true
+        id: setProc
+        onExited: {
+            getProc.running = true;
+            root.flush();
+        }
     }
 
     Process {

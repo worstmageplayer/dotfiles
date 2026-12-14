@@ -20,7 +20,6 @@ DropdownCard {
     CardSection {
         CardHeader {
             text: "Session"
-            vi: 0
         }
 
         Column {
@@ -28,14 +27,12 @@ DropdownCard {
             spacing: 2
 
             PowerRow {
-                vi: 1
                 icon: "lock"
                 label: "Lock"
                 onPerform: PowerService.lock()
             }
 
             PowerRow {
-                vi: 2
                 icon: "logout"
                 label: "Log out"
                 needsConfirm: true
@@ -49,7 +46,6 @@ DropdownCard {
 
         CardHeader {
             text: "System"
-            vi: 3
         }
 
         Column {
@@ -57,14 +53,12 @@ DropdownCard {
             spacing: 2
 
             PowerRow {
-                vi: 4
                 icon: "suspend"
                 label: "Suspend"
                 onPerform: PowerService.suspend()
             }
 
             PowerRow {
-                vi: 5
                 icon: "reboot"
                 label: "Reboot"
                 needsConfirm: true
@@ -72,7 +66,6 @@ DropdownCard {
             }
 
             PowerRow {
-                vi: 6
                 icon: "power"
                 label: "Shut down"
                 needsConfirm: true

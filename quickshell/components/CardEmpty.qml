@@ -6,7 +6,7 @@ CardRow {
 
     property string text: ""
 
-    height: 30
+    height: Theme.rowHeight
 
     UiText {
         x: Theme.cardIconCol

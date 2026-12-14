@@ -9,17 +9,22 @@ CardRow {
     property bool active: false
     property bool busy: false
     property string leadingIcon: ""
-    readonly property bool hovered: area.containsMouse
-    readonly property color rowBg: hovered ? Theme.colSurface : Theme.colBg
+    readonly property bool hovered: hover.hovered
+    readonly property color rowBg: hover.backdrop
     default property alias rightData: rightExtra.data
     signal clicked()
 
-    height: 30
+    height: Theme.rowHeight
 
-    Rectangle {
+    HoverSurface {
+        id: hover
         anchors.fill: parent
         radius: Theme.radiusMd
-        color: root.hovered ? Theme.colSurface : "transparent"
+        onClicked: root.clicked()
+        onHoveredChanged: {
+            if (hovered && root.leadingIcon === "external")
+                leadIcon.trigger();
+        }
     }
 
     Item {
@@ -33,7 +38,7 @@ CardRow {
             anchors.centerIn: parent
             width: 12
             height: 12
-            radius: 6
+            radius: width / 2
             color: "transparent"
             border.width: 1.5
             border.color: root.active ? Theme.colHov : Theme.colMuted
@@ -42,7 +47,7 @@ CardRow {
                 anchors.centerIn: parent
                 width: 6
                 height: 6
-                radius: 3
+                radius: width / 2
                 visible: root.active
                 color: Theme.colHov
             }
@@ -81,17 +86,17 @@ CardRow {
             size: Theme.iconListSize
             strokeWidth: Theme.iconListStroke
             cutColor: root.rowBg
-            color: Theme.colSubtle
+            color: hover.hovered ? Theme.colFg : Theme.colSubtle
         }
     }
 
     UiText {
-        x: 32
-        width: Math.max(0, parent.width - 32 - 8 - (rightRow.width > 0 ? rightRow.width + 10 : 0))
+        x: Theme.cardListTextX
+        width: Math.max(0, parent.width - x - 8 - (rightRow.width > 0 ? rightRow.width + 10 : 0))
         anchors.verticalCenter: parent.verticalCenter
         text: root.label
         elide: Text.ElideRight
-        color: root.active ? Theme.colFg : Theme.colText2
+        color: root.active ? Theme.colFg : hover.ink
         font.bold: true
     }
 
@@ -117,14 +122,5 @@ CardRow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
         }
-    }
-
-    ClickArea {
-        id: area
-        onEntered: {
-            if (root.leadingIcon === "external")
-                leadIcon.trigger();
-        }
-        onClicked: root.clicked()
     }
 }

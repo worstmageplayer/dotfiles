@@ -110,7 +110,7 @@ function build(name, o) {
         slashed(arcs);
         F(circle(c, rd));
       } else {
-        arcs.forEach((a, i) => { if (i < n) S(a); else if (o.dim) S(a, 'dim'); });
+        arcs.forEach((a, i) => { if (i < n) S(a); });
         F(circle(c, rd));
       }
       break;
@@ -152,7 +152,7 @@ function build(name, o) {
         const n = lv <= 0 ? 0 : lv < 0.5 ? 1 : 2;
         [6.5, 11].forEach((r, i) => {
           const w = P([A(c, r, -45, 45)]);
-          if (i < n) S(w); else if (o.dim) S(w, 'dim');
+          if (i < n) S(w);
         });
       }
       break;

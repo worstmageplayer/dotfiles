@@ -94,8 +94,8 @@ Item {
         }
     }
 
-    readonly property var volOnParts: isVolume ? G.build("volume", { sw: sw, level: level, off: false, dim: Theme.iconDimTrack }) : []
-    readonly property var volOffParts: isVolume ? G.build("volume", { sw: sw, level: level, off: true, dim: Theme.iconDimTrack }) : []
+    readonly property var volOnParts: isVolume ? G.build("volume", { sw: sw, level: level, off: false }) : []
+    readonly property var volOffParts: isVolume ? G.build("volume", { sw: sw, level: level, off: true }) : []
     readonly property var volWaves: volOnParts.length > 1 ? volOnParts.slice(1) : []
     readonly property var volCross: volOffParts.length > 1 ? volOffParts.slice(1) : []
     readonly property var batBoltParts: isBattery ? G.build("battery", { sw: sw, level: batLevel, charging: true, low: false }).slice(-2) : []
@@ -113,15 +113,13 @@ Item {
         if (isBluetooth)
             return G.build("bluetooth", { sw: sw, off: false, connected: false });
         if (name === "wifi")
-            return G.build("wifi", { sw: sw, level: off ? 1 : level, off: false, dim: Theme.iconDimTrack });
+            return G.build("wifi", { sw: sw, level: off ? 1 : level, off: false });
         if (name === "mic")
             return G.build("mic", { sw: sw, off: false });
-        return G.build(name, { sw: sw, level: level, off: off, charging: charging, connected: connected, low: low, dim: Theme.iconDimTrack });
+        return G.build(name, { sw: sw, level: level, off: off, charging: charging, connected: connected, low: low });
     }
 
     function tone(t) {
-        if (t === "dim")
-            return Theme.colSurfaceHi;
         if (t === "red")
             return Theme.colRed;
         if (t === "cut")

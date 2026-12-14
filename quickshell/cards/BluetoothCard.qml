@@ -10,11 +10,9 @@ DropdownCard {
     CardSection {
         CardHeader {
             text: "Bluetooth"
-            vi: 0
         }
 
         CardIconRow {
-            vi: 1
             icon: "bluetooth"
             iconInteractive: true
             iconOff: !BluetoothService.enabled
@@ -52,7 +50,6 @@ DropdownCard {
                     required property int index
                     readonly property bool connecting: modelData.state === Bt.BluetoothDeviceState.Connecting
                     readonly property bool disconnecting: modelData.state === Bt.BluetoothDeviceState.Disconnecting
-                    vi: 2 + index
                     label: BluetoothService.deviceName(modelData)
                     status: {
                         if (connecting)
@@ -70,7 +67,6 @@ DropdownCard {
             }
 
             CardListRow {
-                vi: 2 + BluetoothService.pairedDevices.length
                 leadingIcon: "plus"
                 label: "Pair a new device"
                 onClicked: {

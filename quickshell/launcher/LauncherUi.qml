@@ -189,7 +189,7 @@ PanelWindow {
                             text: Fuzzy.highlight(row.modelData.name, row.modelData.pos, Theme.colHov)
                             textFormat: Text.StyledText
                             elide: Text.ElideRight
-                            color: row.index === lc.sel ? "#ffffff" : Theme.colFg
+                            color: row.index === lc.sel ? Theme.colSelText : Theme.colFg
                             font.pixelSize: Theme.fontSize
                         }
                     }
@@ -236,7 +236,7 @@ PanelWindow {
                                 text: modelData.html
                                 textFormat: Text.StyledText
                                 elide: Text.ElideRight
-                                color: modelData.selected ? "#ffffff" : Theme.colFg
+                                color: modelData.selected ? Theme.colSelText : Theme.colFg
                                 font.pixelSize: Theme.fontSize
                             }
                         }

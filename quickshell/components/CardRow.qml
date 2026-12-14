@@ -3,41 +3,18 @@ import QtQuick
 Item {
     id: root
 
-    property int vi: 0
-    property var cardHost: null
-
-    function findCard() {
-        let p = parent;
-        while (p) {
+    readonly property var cardHost: {
+        for (let p = parent; p; p = p.parent) {
             if (p.cardHost)
                 return p.cardHost;
-            p = p.parent;
         }
         return null;
     }
-
-    function bindCard() {
-        const host = findCard();
-        if (host !== cardHost)
-            cardHost = host;
-        if (cardHost)
-            cardHost.noteRevealIndex(vi);
-    }
-
-    Component.onCompleted: {
-        bindCard();
-        if (!cardHost)
-            Qt.callLater(bindCard);
-    }
-    onParentChanged: bindCard()
-    onViChanged: {
-        if (cardHost)
-            cardHost.noteRevealIndex(vi);
-    }
+    readonly property real reveal: cardHost ? cardHost.revealOf(root) : 1
 
     width: parent ? parent.width : 0
-    opacity: cardHost ? cardHost.lineOpacity(vi) : 1
+    opacity: reveal
     transform: Translate {
-        y: root.cardHost ? root.cardHost.lineShift(root.vi) : 0
+        y: (1 - root.reveal) * -8
     }
 }
