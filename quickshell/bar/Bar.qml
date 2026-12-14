@@ -168,7 +168,7 @@ PanelWindow {
                     name: "battery"
                     level: BatteryService.percent / 100
                     charging: BatteryService.charging
-                    low: BatteryService.percent <= 20
+                    low: BatteryService.low
                     color: batteryBar.fgColor
                 }
 

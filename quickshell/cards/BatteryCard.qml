@@ -24,7 +24,7 @@ DropdownCard {
             icon: "battery"
             iconLevel: BatteryService.percent / 100
             iconCharging: BatteryService.charging
-            iconLow: BatteryService.percent <= 20
+            iconLow: BatteryService.low
             label: BatteryService.stateLabel
             value: BatteryService.percent + "%"
 
@@ -188,13 +188,13 @@ DropdownCard {
                 vi: root.otherBase + 1 + index
                 icon: BatteryService.deviceIcon(modelData.type)
                 iconLevel: modelData.percentage
-                iconLow: pct <= 20
+                iconLow: pct <= BatteryService.lowThreshold
                 label: modelData.model || UPowerDeviceType.toString(modelData.type)
                 value: pct + "%"
 
                 CardBar {
                     value: modelData.percentage
-                    low: pct <= 20
+                    low: pct <= BatteryService.lowThreshold
                 }
             }
         }

@@ -12,7 +12,8 @@ Singleton {
     readonly property int percent: laptopDevice ? Math.round(laptopDevice.percentage * 100) : 0
     readonly property bool charging: laptopDevice ? laptopDevice.state === UPowerDeviceState.Charging : false
     readonly property bool discharging: laptopDevice ? (laptopDevice.state === UPowerDeviceState.Discharging || laptopDevice.state === UPowerDeviceState.PendingDischarge) : false
-    readonly property bool low: !charging && percent <= 20
+    readonly property int lowThreshold: 20
+    readonly property bool low: !charging && percent <= lowThreshold
     readonly property real powerRate: laptopDevice ? laptopDevice.changeRate : 0
     readonly property real timeSeconds: {
         if (!laptopDevice)
