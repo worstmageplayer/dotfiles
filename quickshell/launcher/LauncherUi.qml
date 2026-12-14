@@ -1,7 +1,9 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import qs
+import qs.components
 import "fuzzy.js" as Fuzzy
 
 PanelWindow {
@@ -47,21 +49,50 @@ PanelWindow {
             opacity: lc.contentOpacity
             clip: true
 
-            Text {
-                id: icon
+            Item {
+                id: searchIcon
                 anchors.left: parent.left
                 anchors.leftMargin: 22
                 anchors.verticalCenter: parent.verticalCenter
-                text: "󰍉"
-                color: Theme.colFg
+                width: 20
+                height: 20
                 opacity: 0.85
-                font.family: Theme.fontFamily
-                font.pixelSize: 22
+
+                Shape {
+                    width: 24
+                    height: 24
+                    scale: 20 / 24
+                    transformOrigin: Item.TopLeft
+                    preferredRendererType: Shape.CurveRenderer
+
+                    ShapePath {
+                        strokeColor: Theme.colFg
+                        fillColor: "transparent"
+                        strokeWidth: 2.3
+                        capStyle: ShapePath.RoundCap
+                        joinStyle: ShapePath.RoundJoin
+
+                        PathSvg {
+                            path: "M17 10.5A6.5 6.5 0 1 1 4 10.5A6.5 6.5 0 1 1 17 10.5Z"
+                        }
+                    }
+
+                    ShapePath {
+                        strokeColor: Theme.colFg
+                        fillColor: "transparent"
+                        strokeWidth: 2.3
+                        capStyle: ShapePath.RoundCap
+
+                        PathSvg {
+                            path: "M15.1 15.1L20 20"
+                        }
+                    }
+                }
             }
 
             TextInput {
                 id: input
-                anchors.left: icon.right
+                anchors.left: searchIcon.right
                 anchors.leftMargin: 14
                 anchors.right: parent.right
                 anchors.rightMargin: 22
@@ -107,7 +138,7 @@ PanelWindow {
                     }
                 }
 
-                Text {
+                UiText {
                     anchors.fill: parent
                     verticalAlignment: Text.AlignVCenter
                     text: "Search apps"
@@ -147,7 +178,7 @@ PanelWindow {
                         height: lc.rowH
                         opacity: near ? ap * lc.clamp01((lc.reveal - 0.6) / 0.4) : 0
 
-                        Text {
+                        UiText {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.leftMargin: 22
@@ -159,8 +190,7 @@ PanelWindow {
                             textFormat: Text.StyledText
                             elide: Text.ElideRight
                             color: row.index === lc.sel ? "#ffffff" : Theme.colFg
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 16
+                            font.pixelSize: Theme.fontSize
                         }
                     }
                 }
@@ -197,7 +227,7 @@ PanelWindow {
                             width: faller.width
                             height: lc.rowH
 
-                            Text {
+                            UiText {
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.leftMargin: 22
@@ -207,8 +237,7 @@ PanelWindow {
                                 textFormat: Text.StyledText
                                 elide: Text.ElideRight
                                 color: modelData.selected ? "#ffffff" : Theme.colFg
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 16
+                                font.pixelSize: Theme.fontSize
                             }
                         }
                     }

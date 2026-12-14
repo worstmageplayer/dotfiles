@@ -1,6 +1,6 @@
 import Quickshell
+import qs.bar
 import qs.launcher
-import "./"
 
 Scope {
     Bar {}

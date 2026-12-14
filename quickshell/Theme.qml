@@ -18,5 +18,31 @@ QtObject {
 
     property string fontFamily: "JetBrainsMonoNLNerdFontPropo"
     property int fontSize: 16
+    property int textSize: 12
+    property int titleSize: 13
+    property int clockSize: 22
     property bool iconDimTrack: false
+
+    readonly property int barHeight: 28
+    readonly property int barModulePad: 11
+    readonly property int barGap: 6
+    readonly property int barCompactGap: 4
+
+    readonly property int cardWidth: 360
+    readonly property int cardPadX: 16
+    readonly property int cardRadius: 28
+    readonly property int cardGap: 12
+    readonly property int cardIconCol: 42
+    readonly property int cardListIndent: 38
+
+    readonly property int radiusSm: 6
+    readonly property int radiusMd: 8
+    readonly property int radiusLg: 10
+
+    readonly property int iconBarSize: 16
+    readonly property real iconBarStroke: 2.0
+    readonly property int iconRowSize: 18
+    readonly property real iconRowStroke: 1.63
+    readonly property int iconListSize: 14
+    readonly property real iconListStroke: 1.20
 }
