@@ -37,6 +37,8 @@ Item {
     readonly property bool isBrightness: name === "brightness"
     readonly property bool isBluetooth: name === "bluetooth"
     readonly property bool isFlexChevron: name === "chevron-down"
+    readonly property real rotOriginX: name === "reboot" ? 12.42 : name === "suspend" ? 12.66 : 12
+    readonly property real rotOriginY: name === "reboot" ? 12.67 : name === "suspend" ? 11.43 : 12
 
     property real batLevel: root.level
     Behavior on batLevel {
@@ -449,12 +451,17 @@ Item {
             id: bodyGroup
             width: 24
             height: 24
-            transformOrigin: Item.Center
-            rotation: root.actionRot + (root.isBrightness ? root.briLevel * 45 : 0)
-            transform: Translate {
-                x: root.bumpD + root.wholeX
-                y: root.bumpD
-            }
+            transform: [
+                Rotation {
+                    origin.x: root.rotOriginX
+                    origin.y: root.rotOriginY
+                    angle: root.actionRot + (root.isBrightness ? root.briLevel * 45 : 0)
+                },
+                Translate {
+                    x: root.bumpD + root.wholeX
+                    y: root.bumpD
+                }
+            ]
 
             Repeater {
                 model: root.baseParts.length
