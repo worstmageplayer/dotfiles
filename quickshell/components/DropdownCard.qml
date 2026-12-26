@@ -17,9 +17,10 @@ PanelWindow {
     readonly property real blendMax: 36
     readonly property real closeBlendMax: 28
     readonly property real cardRadius: Theme.cardRadius
-    readonly property real cardH: Math.max(40, content.implicitHeight)
-    readonly property real revealFade: 0.12
-    readonly property real revealPerPx: 0.018 / 32
+    readonly property real maxCardH: root.height > 0 ? Math.max(120, root.height - gap - 16) : Math.max(40, content.implicitHeight)
+    readonly property real cardH: Math.min(Math.max(40, content.implicitHeight), maxCardH)
+    readonly property real revealFade: Theme.revealFade
+    readonly property real revealPerPx: Theme.revealPerPx
     readonly property real budStartTop: -22
     readonly property real budReleaseTop: -14
     readonly property var presets: ({
@@ -43,7 +44,6 @@ PanelWindow {
     property var shove: null
     property vector4d cardGeo: Qt.vector4d(0, 0, 0, 0)
     property real blend: 0
-    property real winH: 0
 
     readonly property bool shown: phase !== "closed"
 
@@ -56,11 +56,11 @@ PanelWindow {
     surfaceFormat.opaque: false
     anchors {
         top: true
+        bottom: true
         left: true
         right: true
     }
     margins.top: ph
-    implicitHeight: Math.max(560, gap + winH + 48)
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "qs-card"
@@ -70,8 +70,6 @@ PanelWindow {
     }
 
     onCardHChanged: {
-        if (cardH > winH)
-            winH = cardH;
         if (phase !== "grow" && phase !== "open")
             return;
         sp.ch.t = cardH;
@@ -135,7 +133,7 @@ PanelWindow {
         revealed = false;
         rowsReady = -1;
         revealClock = clock;
-        winH = cardH;
+        scroller.contentY = 0;
     }
 
     function startGrow() {
@@ -286,8 +284,6 @@ PanelWindow {
             phase = "open";
             usePreset("settle");
         }
-        if (cardH < winH && Math.abs(sp.ch.x - cardH) < 1)
-            winH = cardH;
         const settled = Object.values(sp).every(s => Math.abs(s.x - s.t) < 0.05 && Math.abs(s.v) < 0.05);
         if (rowsReady >= 0 && clock - rowsReady > 0.04 + revealFade + cardH * revealPerPx && settled) {
             revealed = true;
@@ -320,13 +316,31 @@ PanelWindow {
         focus: true
         Keys.onEscapePressed: root.close()
 
-        Column {
-            id: content
-            readonly property var cardHost: root
-            x: (root.cardX - root.cardW / 2) - cardItem.x
-            width: root.cardW
-            topPadding: 6
-            bottomPadding: 6
+        Flickable {
+            id: scroller
+            anchors.fill: parent
+            contentWidth: width
+            contentHeight: content.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: content.implicitHeight > root.cardH
+
+            function clampScroll() {
+                const maxY = Math.max(0, contentHeight - height);
+                if (contentY > maxY)
+                    contentY = maxY;
+            }
+
+            onContentHeightChanged: clampScroll()
+            onHeightChanged: clampScroll()
+
+            Column {
+                id: content
+                readonly property var revealHost: root
+                x: (root.cardX - root.cardW / 2) - cardItem.x
+                width: root.cardW
+                topPadding: 6
+                bottomPadding: 6
+            }
         }
     }
 }

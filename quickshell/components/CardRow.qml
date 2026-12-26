@@ -1,20 +1,27 @@
 import QtQuick
+import qs
 
 Item {
     id: root
 
-    readonly property var cardHost: {
+    readonly property var revealHosts: {
+        const hosts = [];
         for (let p = parent; p; p = p.parent) {
-            if (p.cardHost)
-                return p.cardHost;
+            if (p.revealHost)
+                hosts.push(p.revealHost);
         }
-        return null;
+        return hosts;
     }
-    readonly property real reveal: cardHost ? cardHost.revealOf(root) : 1
+    readonly property real reveal: {
+        let r = 1;
+        for (let i = 0; i < revealHosts.length; i++)
+            r *= revealHosts[i].revealOf(root);
+        return r;
+    }
 
     width: parent ? parent.width : 0
     opacity: reveal
     transform: Translate {
-        y: (1 - root.reveal) * -8
+        y: (1 - root.reveal) * Theme.revealOffsetY
     }
 }

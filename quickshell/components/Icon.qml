@@ -16,6 +16,7 @@ Item {
     property bool charging: false
     property bool connected: false
     property bool low: false
+    property bool awake: false
     property bool flipped: false
     property bool animated: true
 
@@ -29,13 +30,20 @@ Item {
     property real wave0P: 1
     property real wave1P: 1
     property real crossP: 0
+    property real awakeCy: 6.5
+    property real awakeWP: 0
+    property real awakeHP: 0
+    property real awakeArcP: 0
+    property real awakeRingY: 0
+    property real awakeGlowP: 0
 
     readonly property real sw: strokeWidth * 24 / Math.max(1, size)
-    readonly property bool isSlashable: name === "wifi" || name === "mic" || name === "bluetooth"
+    readonly property bool isSlashable: name === "wifi" || name === "mic" || name === "bluetooth" || name === "equalizer" || name === "keep-awake"
     readonly property bool isVolume: name === "volume"
     readonly property bool isBattery: name === "battery"
     readonly property bool isBrightness: name === "brightness"
     readonly property bool isBluetooth: name === "bluetooth"
+    readonly property bool isPower: name === "power"
     readonly property bool isFlexChevron: name === "chevron-down"
     readonly property real rotOriginX: name === "reboot" ? 12.42 : name === "suspend" ? 12.66 : 12
     readonly property real rotOriginY: name === "reboot" ? 12.67 : name === "suspend" ? 11.43 : 12
@@ -102,7 +110,7 @@ Item {
     readonly property var btDots: isBluetooth ? G.build("bluetooth", { sw: sw, off: false, connected: true }).slice(1) : []
 
     readonly property var baseParts: {
-        if (isFlexChevron)
+        if (isFlexChevron || isPower)
             return [];
         if (isVolume)
             return volOnParts.length > 0 ? [volOnParts[0]] : [];
@@ -116,12 +124,18 @@ Item {
             return G.build("wifi", { sw: sw, level: off ? 1 : level, off: false });
         if (name === "mic")
             return G.build("mic", { sw: sw, off: false });
+        if (name === "equalizer")
+            return G.build("equalizer", { sw: sw, off: false });
+        if (name === "keep-awake")
+            return G.build("keep-awake", { sw: sw, off: off });
         return G.build(name, { sw: sw, level: level, off: off, charging: charging, connected: connected, low: low });
     }
 
     function tone(t) {
         if (t === "red")
             return Theme.colRed;
+        if (t === "peach")
+            return Theme.colPeach;
         if (t === "cut")
             return cutColor;
         return color;
@@ -148,7 +162,32 @@ Item {
         wave0P = off ? 0 : 1;
         wave1P = off ? 0 : 1;
         crossP = off ? 1 : 0;
+        awakeCy = awake ? 12.0 : 6.5;
+        awakeWP = awake ? 1 : 0;
+        awakeHP = awake ? 1 : 0;
+        awakeArcP = awake ? 1 : 0;
+        awakeRingY = 0;
+        awakeGlowP = awake ? 1 : 0;
         ready = true;
+    }
+
+    onAwakeChanged: {
+        if (!ready || !animated || !isPower) {
+            awakeCy = awake ? 12.0 : 6.5;
+            awakeWP = awake ? 1 : 0;
+            awakeHP = awake ? 1 : 0;
+            awakeArcP = awake ? 1 : 0;
+            awakeRingY = 0;
+            awakeGlowP = awake ? 1 : 0;
+            return;
+        }
+        if (awake) {
+            awakeOffAnim.stop();
+            awakeOnAnim.restart();
+        } else {
+            awakeOnAnim.stop();
+            awakeOffAnim.restart();
+        }
     }
 
     onOffChanged: {
@@ -237,6 +276,54 @@ Item {
         id: chevNudgeAnim
         NumberAnimation { target: root; property: "wholeX"; from: 0; to: root.name === "chevron-left" ? -2.0 : 2.0; duration: 85; easing.type: Easing.OutCubic }
         NumberAnimation { target: root; property: "wholeX"; to: 0; duration: 125; easing.type: Easing.OutCubic }
+    }
+
+    ParallelAnimation {
+        id: awakeOnAnim
+        NumberAnimation { target: root; property: "awakeCy"; to: 12.0; duration: 160; easing.type: Easing.InQuad }
+        NumberAnimation { target: root; property: "awakeWP"; to: 1.0; duration: 170; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: root; property: "awakeHP"; to: 1.0; duration: 170; easing.type: Easing.InOutQuad }
+        SequentialAnimation {
+            PauseAnimation { duration: 145 }
+            NumberAnimation { target: root; property: "awakeRingY"; to: 1.8; duration: 60; easing.type: Easing.OutQuad }
+            NumberAnimation { target: root; property: "awakeRingY"; to: -0.45; duration: 80; easing.type: Easing.InOutQuad }
+            NumberAnimation { target: root; property: "awakeRingY"; to: 0; duration: 80; easing.type: Easing.OutCubic }
+        }
+        SequentialAnimation {
+            PauseAnimation { duration: 135 }
+            NumberAnimation { target: root; property: "awakeArcP"; to: 1; duration: 180; easing.type: Easing.OutCubic }
+        }
+        SequentialAnimation {
+            PauseAnimation { duration: 220 }
+            NumberAnimation { target: root; property: "awakeGlowP"; to: 1; duration: 200; easing.type: Easing.InOutQuad }
+        }
+    }
+
+    ParallelAnimation {
+        id: awakeOffAnim
+        NumberAnimation { target: root; property: "awakeGlowP"; to: 0; duration: 120; easing.type: Easing.InOutQuad }
+        SequentialAnimation {
+            PauseAnimation { duration: 40 }
+            NumberAnimation { target: root; property: "awakeCy"; to: 6.5; duration: 160; easing.type: Easing.OutCubic }
+        }
+        SequentialAnimation {
+            PauseAnimation { duration: 40 }
+            NumberAnimation { target: root; property: "awakeWP"; to: 0; duration: 160; easing.type: Easing.OutCubic }
+        }
+        SequentialAnimation {
+            PauseAnimation { duration: 40 }
+            NumberAnimation { target: root; property: "awakeHP"; to: 0; duration: 160; easing.type: Easing.OutCubic }
+        }
+        SequentialAnimation {
+            PauseAnimation { duration: 110 }
+            NumberAnimation { target: root; property: "awakeArcP"; to: 0; duration: 180; easing.type: Easing.OutCubic }
+        }
+        SequentialAnimation {
+            PauseAnimation { duration: 110 }
+            NumberAnimation { target: root; property: "awakeRingY"; to: -1.4; duration: 55; easing.type: Easing.OutQuad }
+            NumberAnimation { target: root; property: "awakeRingY"; to: 0.3; duration: 75; easing.type: Easing.InOutQuad }
+            NumberAnimation { target: root; property: "awakeRingY"; to: 0; duration: 75; easing.type: Easing.OutCubic }
+        }
     }
 
     implicitWidth: size
@@ -371,6 +458,55 @@ Item {
                     startY: 9 + 6 * root.flexP
                     PathLine { x: 12; y: 15 - 6 * root.flexP }
                     PathLine { x: 18; y: 9 + 6 * root.flexP }
+                }
+            }
+
+            Item {
+                visible: root.isPower
+                width: 24
+                height: 24
+                transform: Translate {
+                    y: root.awakeRingY
+                }
+
+                Shape {
+                    width: 24
+                    height: 24
+                    preferredRendererType: Shape.CurveRenderer
+
+                    ShapePath {
+                        strokeColor: root.color
+                        fillColor: "transparent"
+                        strokeWidth: root.sw
+                        capStyle: ShapePath.RoundCap
+
+                        PathAngleArc {
+                            centerX: 12
+                            centerY: 12
+                            radiusX: 8
+                            radiusY: 8
+                            startAngle: -52 - 38 * root.awakeArcP
+                            sweepAngle: 284 + 76 * root.awakeArcP
+                            moveToStart: true
+                        }
+                    }
+                }
+
+                Rectangle {
+                    readonly property real stemW: Math.max(1.5, root.sw + (6.8 - root.sw) * root.awakeWP)
+                    readonly property real stemH: Math.max(1.5, (8.0 + root.sw) + (6.8 - (8.0 + root.sw)) * root.awakeHP)
+                    x: 12 - stemW / 2
+                    y: root.awakeCy - stemH / 2 + root.partY
+                    width: stemW
+                    height: stemH
+                    radius: Math.min(stemW, stemH) / 2
+                    antialiasing: true
+                    color: Qt.rgba(
+                        root.color.r + (Theme.colPeach.r - root.color.r) * root.awakeGlowP,
+                        root.color.g + (Theme.colPeach.g - root.color.g) * root.awakeGlowP,
+                        root.color.b + (Theme.colPeach.b - root.color.b) * root.awakeGlowP,
+                        root.color.a + (Theme.colPeach.a - root.color.a) * root.awakeGlowP
+                    )
                 }
             }
         }

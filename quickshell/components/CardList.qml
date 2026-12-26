@@ -2,8 +2,9 @@ import QtQuick
 import qs
 
 Column {
-    x: Theme.cardListIndent
-    width: parent ? parent.width - Theme.cardListIndent : 0
+    property real indent: Theme.cardListIndent
+    x: indent
+    width: parent ? parent.width - indent : 0
     topPadding: 2
     bottomPadding: 4
     spacing: 2

@@ -27,6 +27,8 @@ Singleton {
     readonly property color colSurface: pick("surface0", "#313244")
     readonly property color colSurfaceHi: pick("surface1", "#45475a")
     readonly property color colRed: pick("red", "#f38ba8")
+    readonly property color colGreen: pick("green", "#a6e3a1")
+    readonly property color colPeach: pick("peach", "#fab387")
     readonly property color colRedBg: Qt.tint(colBg, Qt.rgba(colRed.r, colRed.g, colRed.b, 0.14))
     readonly property color colSelText: "#ffffff"
     readonly property var colAccents: [pick("mauve", "#cba6f7"), pick("blue", "#89b4fa"), pick("sky", "#89dceb"), pick("green", "#a6e3a1"), pick("peach", "#fab387"), pick("pink", "#f5c2e7")]
@@ -51,6 +53,9 @@ Singleton {
     readonly property int cardBleed: 4
     readonly property int cardTile: 32
     readonly property int cardListTextX: 32
+    readonly property real revealFade: 0.12
+    readonly property real revealPerPx: 0.018 / 32
+    readonly property real revealOffsetY: -8
 
     readonly property int rowHeight: 30
     readonly property int controlHeight: 22

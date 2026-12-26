@@ -26,6 +26,7 @@ DropdownCard {
             CardBar {
                 value: BatteryService.percent / 100
                 low: BatteryService.low
+                charging: BatteryService.charging
             }
         }
 

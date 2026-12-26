@@ -22,16 +22,22 @@ local theme = require("hyprland.theme")
 
 -- See https://wiki.hypr.land/Configuring/Basics/Monitors/
 
+local mode  = "3200x2000@165"
 local scale = "1.67"
+local ok, saved = pcall(dofile, os.getenv("HOME") .. "/.local/state/quickshell/display.lua")
+if ok and type(saved) == "table" then
+    if type(saved.mode) == "string" and saved.mode ~= "" then mode = saved.mode end
+    if type(saved.scale) == "string" and saved.scale ~= "" then scale = saved.scale end
+end
 hl.monitor({
     output   = "eDP-2",
-    mode     = "3200x2000@165",
+    mode     = mode,
     position = "0x0",
     scale    = scale,
 })
 hl.monitor({
     output   = "eDP-1",
-    mode     = "3200x2000@165",
+    mode     = mode,
     position = "0x0",
     scale    = scale,
 })
@@ -46,10 +52,8 @@ hl.config({
 -------------------
 
 hl.on("hyprland.start", function ()
-  hl.exec_cmd("sh -c 'hyprpm reload -n && hyprctl reload'")
   hl.exec_cmd("hyprpaper & quickshell & hypridle")
   hl.exec_cmd("systemctl --user start hyprpolkitagent")
-  hl.exec_cmd("protonvpn-app")
 end)
 
 -----------------------
@@ -266,12 +270,4 @@ hl.window_rule({
     fullscreen = true,
     no_anim = true,
     border_size = 0,
-})
-
-hl.window_rule({
-    name = "protonvpn-special",
-    match = { class = "^(proton[.]vpn[.]app[.]gtk|protonvpn)$" },
-    workspace = "special:magic silent",
-    float = true,
-    center = true,
 })

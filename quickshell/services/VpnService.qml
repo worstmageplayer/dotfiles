@@ -7,29 +7,94 @@ import QtQuick
 Singleton {
     id: root
 
+    readonly property var countries: [
+        { code: "SG", name: "Singapore" },
+        { code: "US", name: "United States" },
+        { code: "AU", name: "Australia" },
+        { code: "NZ", name: "New Zealand" },
+        { code: "MY", name: "Malaysia" }
+    ]
+
     property bool connected: false
     property string name: ""
     property string connectionName: ""
     property string protocol: ""
     property bool busy: false
+    property string action: ""
+    property string targetCountry: ""
+    property string error: ""
+    property int _lastExitCode: 0
+    property string _lastStdout: ""
+    property string _lastStderr: ""
+
+    readonly property string activeCountry: {
+        if (!connected || !name)
+            return "";
+        const m = name.match(/^([A-Z]{2})(?:[-#]|$)/);
+        return m ? m[1] : "";
+    }
+
+    readonly property bool isPinnedCountry: {
+        if (!activeCountry)
+            return false;
+        for (let i = 0; i < countries.length; i++) {
+            if (countries[i].code === activeCountry)
+                return true;
+        }
+        return false;
+    }
 
     function refresh() {
         statusProc.running = true;
     }
 
-    function disconnect() {
-        if (!connected || !connectionName || busy)
-            return;
-        busy = true;
-        downProc.command = ["nmcli", "connection", "down", connectionName];
-        downProc.running = true;
+    function clearError() {
+        error = "";
     }
 
-    function openApp() {
-        Quickshell.execDetached([
-            "sh", "-c",
-            "pgrep -f protonvpn-app >/dev/null || nohup protonvpn-app >/dev/null 2>&1 & hyprctl monitors -j | grep -q '\"special:magic\"' || hyprctl dispatch 'hl.dsp.workspace.toggle_special(\"magic\")'"
-        ]);
+    function connectCountry(code) {
+        if (!code || busy)
+            return;
+        busy = true;
+        action = "connecting";
+        targetCountry = code;
+        error = "";
+        _lastExitCode = 0;
+        _lastStdout = "";
+        _lastStderr = "";
+        actionProc.command = ["protonvpn", "connect", "--country", code];
+        actionProc.running = true;
+    }
+
+    function disconnect() {
+        if (!connected || busy)
+            return;
+        busy = true;
+        action = "disconnecting";
+        targetCountry = "";
+        error = "";
+        _lastExitCode = 0;
+        _lastStdout = "";
+        _lastStderr = "";
+        actionProc.command = ["protonvpn", "disconnect"];
+        actionProc.running = true;
+    }
+
+    function _parseActionError() {
+        const combined = (_lastStdout + "\n" + _lastStderr).trim();
+        if (/desktop app is currently running/i.test(combined)) {
+            error = "Close Proton VPN app first";
+            return;
+        }
+        if (/Authentication required/i.test(combined)) {
+            error = "Run 'protonvpn signin' in terminal";
+            return;
+        }
+        if (_lastExitCode !== 0 || /^Error:/m.test(combined)) {
+            const lines = combined.split("\n").map(l => l.trim()).filter(l => l.length > 0);
+            const errLine = lines.find(l => /^Error:/i.test(l)) || lines[0] || "VPN command failed";
+            error = errLine.replace(/^Error:\s*/i, "");
+        }
     }
 
     Timer {
@@ -74,13 +139,38 @@ Singleton {
                 root.connectionName = raw;
                 root.name = cleanName;
                 root.protocol = proto;
-                root.busy = false;
+                if (!actionProc.running) {
+                    root.busy = false;
+                    root.action = "";
+                    root.targetCountry = "";
+                }
             }
         }
     }
 
     Process {
-        id: downProc
-        onExited: root.refresh()
+        id: actionProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root._lastStdout = this.text;
+                if (!actionProc.running)
+                    root._parseActionError();
+            }
+        }
+        stderr: StdioCollector {
+            onStreamFinished: {
+                root._lastStderr = this.text;
+                if (!actionProc.running)
+                    root._parseActionError();
+            }
+        }
+        onExited: exitCode => {
+            root._lastExitCode = exitCode;
+            root._parseActionError();
+            root.busy = false;
+            root.action = "";
+            root.targetCountry = "";
+            root.refresh();
+        }
     }
 }

@@ -264,6 +264,25 @@ function build(name, o) {
     case 'plus':
       S(poly([[12, 5], [12, 19]])); S(poly([[5, 12], [19, 12]]));
       break;
+    case 'close':
+      S(poly([[6, 6], [18, 18]])); S(poly([[18, 6], [6, 18]]));
+      break;
+    case 'equalizer': {
+      const parts = [
+        poly([[5.5, 4], [5.5, 20]]),
+        poly([[12, 4], [12, 20]]),
+        poly([[18.5, 4], [18.5, 20]]),
+        poly([[3.5, 9], [7.5, 9]]),
+        poly([[10, 15], [14, 15]]),
+        poly([[16.5, 8], [20.5, 8]])
+      ];
+      if (o.off) slashed(parts); else parts.forEach(p => S(p));
+      break;
+    }
+    case 'keep-awake':
+      S(circle([12, 12], 8));
+      F(circle([12, 12], 3.4), o.off ? 'main' : 'peach');
+      break;
   }
   return out;
 }

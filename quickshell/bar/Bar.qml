@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Wayland
 import qs
 import qs.cards
 import qs.components
@@ -18,6 +19,11 @@ PanelWindow {
     color: Theme.colBg
 
     property var activeCard: null
+
+    IdleInhibitor {
+        window: root
+        enabled: KeepAwakeService.active
+    }
 
     MouseArea {
         anchors.fill: parent
@@ -118,6 +124,7 @@ PanelWindow {
 
             BarModule {
                 id: brightnessBar
+                card: displayCard
                 itemSpacing: Theme.barCompactGap
                 onStepped: steps => BrightnessService.step(steps)
 
@@ -178,6 +185,7 @@ PanelWindow {
 
                 BarIcon {
                     name: "power"
+                    awake: KeepAwakeService.active
                     color: powerBar.fgColor
                 }
             }
@@ -204,6 +212,7 @@ PanelWindow {
     VpnCard { id: vpnCard; bar: root; anchorItem: vpnBar }
     WifiCard { id: wifiCard; bar: root; anchorItem: wifiBar }
     BatteryCard { id: batteryCard; bar: root; anchorItem: batteryBar }
+    DisplayCard { id: displayCard; bar: root; anchorItem: brightnessBar }
     PowerCard { id: powerCard; bar: root; anchorItem: powerBar }
     VolumeCard { id: volumeCard; bar: root; anchorItem: volumeBar }
 

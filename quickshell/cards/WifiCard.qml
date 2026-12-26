@@ -175,27 +175,31 @@ DropdownCard {
                         open: netItem.showActions
                         contentHeight: actRow.implicitHeight
 
-                        Row {
-                            id: actRow
-                            leftPadding: Theme.cardListTextX
-                            topPadding: 2
-                            bottomPadding: 6
-                            spacing: 6
+                        CardRow {
+                            height: actRow.implicitHeight
 
-                            ActionButton {
-                                label: "Disconnect"
-                                onClicked: {
-                                    netItem.modelData.disconnect();
-                                    root.expandedSsid = "";
+                            Row {
+                                id: actRow
+                                leftPadding: Theme.cardListTextX
+                                topPadding: 2
+                                bottomPadding: 6
+                                spacing: 6
+
+                                ActionButton {
+                                    label: "Disconnect"
+                                    onClicked: {
+                                        netItem.modelData.disconnect();
+                                        root.expandedSsid = "";
+                                    }
                                 }
-                            }
 
-                            ActionButton {
-                                label: "Forget"
-                                danger: true
-                                onClicked: {
-                                    netItem.modelData.forget();
-                                    root.expandedSsid = "";
+                                ActionButton {
+                                    label: "Forget"
+                                    danger: true
+                                    onClicked: {
+                                        netItem.modelData.forget();
+                                        root.expandedSsid = "";
+                                    }
                                 }
                             }
                         }
@@ -230,76 +234,80 @@ DropdownCard {
                             }
                         }
 
-                        Column {
-                            id: pwCol
-                            width: parent.width
-                            leftPadding: Theme.cardListTextX
-                            rightPadding: 8
-                            topPadding: 2
-                            bottomPadding: 6
-                            spacing: 6
+                        CardRow {
+                            height: pwCol.implicitHeight
 
-                            Row {
-                                width: parent.width - 40
+                            Column {
+                                id: pwCol
+                                width: parent.width
+                                leftPadding: Theme.cardListTextX
+                                rightPadding: 8
+                                topPadding: 2
+                                bottomPadding: 6
                                 spacing: 6
 
-                                Rectangle {
-                                    width: Math.max(0, parent.width - connectBtn.width - 6)
-                                    height: Theme.buttonHeight
-                                    radius: Theme.radiusMd
-                                    color: Theme.colCrust
-                                    border.width: 1.5
-                                    border.color: pwInput.activeFocus ? Theme.colHov : Theme.colSurfaceHi
+                                Row {
+                                    width: parent.width - 40
+                                    spacing: 6
 
-                                    TextInput {
-                                        id: pwInput
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 10
-                                        anchors.rightMargin: 10
-                                        verticalAlignment: Text.AlignVCenter
-                                        echoMode: TextInput.Password
-                                        color: Theme.colFg
-                                        selectionColor: Theme.colHov
-                                        selectedTextColor: Theme.colBg
-                                        clip: true
-                                        font {
-                                            family: Theme.fontFamily
-                                            pixelSize: Theme.textSize
-                                            weight: Font.Medium
-                                        }
-                                        Keys.onReturnPressed: pwDrawer.submitPw()
-                                        Keys.onEnterPressed: pwDrawer.submitPw()
-                                        Keys.onEscapePressed: {
-                                            root.pwSsid = "";
-                                            root.pwError = "";
-                                        }
+                                    Rectangle {
+                                        width: Math.max(0, parent.width - connectBtn.width - 6)
+                                        height: Theme.buttonHeight
+                                        radius: Theme.radiusMd
+                                        color: Theme.colCrust
+                                        border.width: 1.5
+                                        border.color: pwInput.activeFocus ? Theme.colHov : Theme.colSurfaceHi
 
-                                        UiText {
+                                        TextInput {
+                                            id: pwInput
                                             anchors.fill: parent
+                                            anchors.leftMargin: 10
+                                            anchors.rightMargin: 10
                                             verticalAlignment: Text.AlignVCenter
-                                            visible: pwInput.text.length === 0
-                                            text: "Password"
-                                            color: Theme.colMuted
-                                            font.weight: Font.Medium
+                                            echoMode: TextInput.Password
+                                            color: Theme.colFg
+                                            selectionColor: Theme.colHov
+                                            selectedTextColor: Theme.colBg
+                                            clip: true
+                                            font {
+                                                family: Theme.fontFamily
+                                                pixelSize: Theme.textSize
+                                                weight: Font.Medium
+                                            }
+                                            Keys.onReturnPressed: pwDrawer.submitPw()
+                                            Keys.onEnterPressed: pwDrawer.submitPw()
+                                            Keys.onEscapePressed: {
+                                                root.pwSsid = "";
+                                                root.pwError = "";
+                                            }
+
+                                            UiText {
+                                                anchors.fill: parent
+                                                verticalAlignment: Text.AlignVCenter
+                                                visible: pwInput.text.length === 0
+                                                text: "Password"
+                                                color: Theme.colMuted
+                                                font.weight: Font.Medium
+                                            }
                                         }
+                                    }
+
+                                    ActionButton {
+                                        id: connectBtn
+                                        label: "Connect"
+                                        primary: true
+                                        onClicked: pwDrawer.submitPw()
                                     }
                                 }
 
-                                ActionButton {
-                                    id: connectBtn
-                                    label: "Connect"
-                                    primary: true
-                                    onClicked: pwDrawer.submitPw()
+                                UiText {
+                                    visible: root.pwError.length > 0
+                                    width: parent.width - 40
+                                    text: root.pwError
+                                    color: Theme.colRed
+                                    wrapMode: Text.WordWrap
+                                    font.weight: Font.Medium
                                 }
-                            }
-
-                            UiText {
-                                visible: root.pwError.length > 0
-                                width: parent.width - 40
-                                text: root.pwError
-                                color: Theme.colRed
-                                wrapMode: Text.WordWrap
-                                font.weight: Font.Medium
                             }
                         }
                     }
