@@ -72,19 +72,16 @@ PanelWindow {
             BarModule {
                 id: vpnBar
                 card: vpnCard
-                dimmed: !VpnService.connected
+                dimmed: !VpnService.connected && !VpnService.busy
 
                 VpnBadge {
                     anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: root.iconCapOffset
                     fgColor: vpnBar.fgColor
-                }
-
-                BarText {
-                    visible: VpnService.connected && VpnService.name.length > 0
-                    width: Math.min(implicitWidth, 120)
-                    text: VpnService.name
-                    elide: Text.ElideRight
-                    color: vpnBar.fgColor
+                    cutColor: Theme.colBg
+                    connected: VpnService.connected
+                    connecting: VpnService.busy
+                    country: VpnService.activeCountry
                 }
             }
 
@@ -97,14 +94,6 @@ PanelWindow {
                     name: "wifi"
                     level: WifiService.connected ? WifiService.signal / 100 : 0
                     off: !WifiService.enabled
-                    color: wifiBar.fgColor
-                }
-
-                BarText {
-                    visible: WifiService.connected && WifiService.ssid.length > 0
-                    width: Math.min(implicitWidth, 160)
-                    text: WifiService.ssid
-                    elide: Text.ElideRight
                     color: wifiBar.fgColor
                 }
             }

@@ -8,70 +8,68 @@ DropdownCard {
     id: root
 
     CardSection {
-        CardHeader {
-            text: "Bluetooth"
-        }
-
         CardIconRow {
+            twoLine: true
             icon: "bluetooth"
             iconInteractive: true
             iconOff: !BluetoothService.enabled
             iconConnected: BluetoothService.connected
             label: {
                 if (!BluetoothService.enabled)
-                    return "Bluetooth off";
+                    return "Bluetooth";
                 if (BluetoothService.connectedDevices.length === 1)
                     return BluetoothService.deviceName(BluetoothService.connectedDevices[0]);
                 if (BluetoothService.connectedDevices.length > 1)
                     return BluetoothService.connectedDevices.length + " connected";
-                return "Not connected";
+                return "Bluetooth";
             }
-            value: !BluetoothService.enabled ? "off" : ""
-            valueMuted: !BluetoothService.enabled
+            value: {
+                if (!BluetoothService.enabled || BluetoothService.connectedDevices.length !== 1)
+                    return "";
+                const dev = BluetoothService.connectedDevices[0];
+                return dev && dev.batteryAvailable ? Math.round(dev.battery * 100) + "%" : "";
+            }
             subtitle: {
                 if (!BluetoothService.enabled)
                     return "";
                 const n = BluetoothService.pairedDevices.length;
-                return n === 1 ? "1 paired device" : n + " paired devices";
+                return n === 1 ? "1 paired" : n + " paired";
             }
             onIconClicked: BluetoothService.toggleAdapter()
         }
 
-        CardList {
-            visible: BluetoothService.enabled
+        InlineDrawer {
+            open: BluetoothService.enabled
+            contentHeight: btList.implicitHeight
 
-            Repeater {
-                model: ScriptModel {
-                    values: BluetoothService.pairedDevices
+            CardList {
+                id: btList
+
+                Repeater {
+                    model: ScriptModel {
+                        values: BluetoothService.pairedDevices
+                    }
+
+                    CardListRow {
+                        required property var modelData
+                        required property int index
+                        readonly property bool connecting: modelData.state === Bt.BluetoothDeviceState.Connecting
+                        readonly property bool disconnecting: modelData.state === Bt.BluetoothDeviceState.Disconnecting
+                        label: BluetoothService.deviceName(modelData)
+                        status: modelData.batteryAvailable ? Math.round(modelData.battery * 100) + "%" : ""
+                        active: modelData.connected
+                        busy: connecting || disconnecting
+                        onClicked: BluetoothService.toggleDevice(modelData)
+                    }
                 }
 
                 CardListRow {
-                    required property var modelData
-                    required property int index
-                    readonly property bool connecting: modelData.state === Bt.BluetoothDeviceState.Connecting
-                    readonly property bool disconnecting: modelData.state === Bt.BluetoothDeviceState.Disconnecting
-                    label: BluetoothService.deviceName(modelData)
-                    status: {
-                        if (connecting)
-                            return "connecting";
-                        if (disconnecting)
-                            return "disconnecting";
-                        if (modelData.batteryAvailable)
-                            return Math.round(modelData.battery * 100) + "%";
-                        return "";
+                    leadingIcon: "plus"
+                    label: "Pair a new device"
+                    onClicked: {
+                        root.close();
+                        BluetoothService.openManager();
                     }
-                    active: modelData.connected
-                    busy: connecting || disconnecting
-                    onClicked: BluetoothService.toggleDevice(modelData)
-                }
-            }
-
-            CardListRow {
-                leadingIcon: "plus"
-                label: "Pair a new device"
-                onClicked: {
-                    root.close();
-                    BluetoothService.openManager();
                 }
             }
         }

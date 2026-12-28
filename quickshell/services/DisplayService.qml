@@ -1,5 +1,6 @@
 pragma Singleton
 
+import QtQuick
 import Quickshell
 import Quickshell.Io
 
@@ -26,6 +27,8 @@ Singleton {
     readonly property string resolutionText: width > 0 && height > 0 ? width + " × " + height : ""
     readonly property string scaleText: scale > 0 ? Number(scale.toFixed(2)) + "×" : ""
     readonly property bool dgpuActive: dgpuStatus === "active"
+
+    Component.onCompleted: refresh()
 
     function _formatGpuName(driver, pciName) {
         let vendor = "";

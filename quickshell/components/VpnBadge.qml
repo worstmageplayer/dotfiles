@@ -1,25 +1,72 @@
 import QtQuick
 import qs
 
-Rectangle {
+Item {
     id: root
 
     property color fgColor: Theme.colFg
-    property bool compact: false
+    property color cutColor: Theme.colBg
+    property real size: Theme.iconBarSize
+    property real strokeWidth: Theme.iconBarStroke
+    property bool connected: false
+    property bool connecting: false
+    property string country: ""
+    readonly property bool showCode: connected && country.length > 0
 
-    color: "transparent"
-    border.color: fgColor
-    border.width: 1.5
-    radius: 4
-    implicitWidth: badgeText.implicitWidth + (compact ? 6 : 8)
-    implicitHeight: badgeText.implicitHeight + 4
+    implicitWidth: Math.round(size * 28.5 / 24)
+    implicitHeight: size
+
+    Icon {
+        id: shieldIcon
+        x: 0
+        y: 0
+        name: "vpn"
+        size: root.size
+        strokeWidth: root.strokeWidth
+        color: root.fgColor
+        cutColor: root.cutColor
+        connected: root.showCode
+        off: !root.connected && !root.connecting
+
+        SequentialAnimation on opacity {
+            running: root.connecting
+            loops: Animation.Infinite
+            alwaysRunToEnd: false
+            NumberAnimation {
+                to: 0.32
+                duration: 520
+                easing.type: Easing.InOutSine
+            }
+            NumberAnimation {
+                to: 1.0
+                duration: 520
+                easing.type: Easing.InOutSine
+            }
+            onRunningChanged: {
+                if (!running)
+                    shieldIcon.opacity = 1.0;
+            }
+        }
+    }
 
     UiText {
-        id: badgeText
-        anchors.centerIn: parent
-        text: "VPN"
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: -Math.round(root.size / 16)
+        text: root.country
         color: root.fgColor
-        font.pixelSize: root.compact ? 9 : 10
-        font.weight: Font.ExtraBold
+        opacity: root.showCode ? 1 : 0
+        font {
+            pixelSize: Math.round(root.size * 0.56)
+            weight: Font.ExtraBold
+            letterSpacing: -0.4
+        }
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 140
+                easing.type: Easing.OutCubic
+            }
+        }
     }
 }

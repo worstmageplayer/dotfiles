@@ -77,18 +77,14 @@ DropdownCard {
     }
 
     CardSection {
-        CardHeader {
-            text: "Wi-Fi"
-        }
-
         CardIconRow {
+            twoLine: true
             icon: "wifi"
             iconInteractive: true
             iconOff: !WifiService.enabled
             iconLevel: WifiService.connected ? WifiService.signal / 100 : 0
-            label: !WifiService.enabled ? "Wi-Fi off" : (WifiService.connected ? WifiService.ssid : "Not connected")
-            value: !WifiService.enabled ? "off" : (WifiService.connected ? WifiService.signal + "%" : "")
-            valueMuted: !WifiService.enabled
+            label: WifiService.enabled && WifiService.connected ? WifiService.ssid : "Wi-Fi"
+            value: WifiService.enabled && WifiService.connected ? WifiService.signal + "%" : ""
             subtitle: WifiService.enabled && WifiService.connected ? WifiService.detail : ""
             onIconClicked: {
                 root.clearDrawers();
@@ -96,13 +92,21 @@ DropdownCard {
             }
         }
 
-        CardEmpty {
-            visible: WifiService.enabled && WifiService.networks.length === 0
-            text: "Scanning for networks..."
-        }
+        InlineDrawer {
+            open: WifiService.enabled
+            contentHeight: wifiBody.implicitHeight
 
-        CardList {
-            visible: WifiService.enabled && WifiService.networks.length > 0
+            Column {
+                id: wifiBody
+                width: parent.width
+
+                CardEmpty {
+                    visible: WifiService.networks.length === 0
+                    text: "Scanning..."
+                }
+
+                CardList {
+                    visible: WifiService.networks.length > 0
 
             Repeater {
                 model: ScriptModel {
@@ -125,15 +129,6 @@ DropdownCard {
                         label: netItem.modelData.name
                         active: netItem.modelData.connected
                         busy: netItem.busy
-                        status: {
-                            if (netItem.modelData.connected)
-                                return "connected";
-                            if (netItem.modelData.state === Net.ConnectionState.Connecting)
-                                return "connecting";
-                            if (netItem.modelData.known)
-                                return "saved";
-                            return "";
-                        }
                         onClicked: {
                             if (netItem.modelData.connected) {
                                 root.pwSsid = "";
@@ -152,6 +147,15 @@ DropdownCard {
                         }
 
                         Icon {
+                            visible: netItem.modelData.known
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: "bookmark"
+                            size: Theme.iconListSize
+                            strokeWidth: Theme.iconListStroke
+                            color: netItem.modelData.connected ? Theme.colSubtle : Theme.colMuted
+                        }
+
+                        Icon {
                             visible: netItem.secured
                             anchors.verticalCenter: parent.verticalCenter
                             name: "lock"
@@ -167,7 +171,7 @@ DropdownCard {
                             strokeWidth: Theme.iconListStroke
                             cutColor: netRow.rowBg
                             level: netItem.modelData.signalStrength
-                            color: Theme.colMuted
+                            color: netItem.modelData.connected ? Theme.colSubtle : Theme.colMuted
                         }
                     }
 
@@ -311,6 +315,8 @@ DropdownCard {
                             }
                         }
                     }
+                }
+            }
                 }
             }
         }

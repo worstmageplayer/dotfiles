@@ -9,56 +9,34 @@ DropdownCard {
     onCardClosed: VpnService.clearError()
 
     CardSection {
-        CardHeader {
-            text: "VPN"
-        }
-
         CardIconRow {
+            id: vpnHero
+            twoLine: true
             iconInteractive: VpnService.connected && !VpnService.busy
-            label: VpnService.connected ? VpnService.name : "Not connected"
+            label: VpnService.connected ? VpnService.name : "VPN"
             subtitle: {
-                if (VpnService.busy && VpnService.action === "connecting")
-                    return "Connecting to " + VpnService.targetCountry + "...";
-                if (VpnService.busy && VpnService.action === "disconnecting")
-                    return "Disconnecting...";
+                if (VpnService.error.length > 0)
+                    return VpnService.error;
                 if (VpnService.connected)
-                    return "Proton VPN · " + (VpnService.protocol || "VPN");
+                    return VpnService.protocol || "WireGuard";
                 return "";
             }
+            subtitleColor: VpnService.error.length > 0 ? Theme.colRed : Theme.colSubtle
             onIconClicked: VpnService.disconnect()
 
             iconData: VpnBadge {
                 anchors.centerIn: parent
-                compact: true
-                fgColor: VpnService.connected ? Theme.colHov : Theme.colText2
-            }
-        }
-
-        CardRow {
-            visible: VpnService.error.length > 0
-            height: errText.implicitHeight + 4
-
-            UiText {
-                id: errText
-                x: Theme.cardListIndent + 8
-                width: Math.max(0, parent.width - x - 8)
-                anchors.verticalCenter: parent.verticalCenter
-                text: VpnService.error
-                color: Theme.colRed
-                wrapMode: Text.WordWrap
+                size: Theme.iconRowSize
+                strokeWidth: Theme.iconRowStroke
+                fgColor: vpnHero.tileInk
+                cutColor: vpnHero.tileBackdrop
+                connected: VpnService.connected
+                connecting: VpnService.busy
+                country: VpnService.activeCountry
             }
         }
 
         CardList {
-            CardListRow {
-                visible: VpnService.connected && !VpnService.isPinnedCountry
-                label: VpnService.name
-                status: VpnService.busy && VpnService.action === "disconnecting" ? "disconnecting" : "connected"
-                active: true
-                busy: VpnService.busy && VpnService.action === "disconnecting"
-                onClicked: VpnService.disconnect()
-            }
-
             Repeater {
                 model: VpnService.countries
 
@@ -71,7 +49,7 @@ DropdownCard {
                     label: modelData.name
                     active: isCurrent
                     busy: isConnecting || isDisconnecting
-                    status: isConnecting ? "connecting" : (isDisconnecting ? "disconnecting" : (isCurrent ? "connected" : modelData.code))
+                    status: modelData.code
                     onClicked: {
                         if (VpnService.busy)
                             return;

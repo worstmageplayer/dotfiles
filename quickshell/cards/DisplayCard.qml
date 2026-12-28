@@ -6,6 +6,9 @@ import qs.services
 DropdownCard {
     id: root
 
+    readonly property int rateIndex: DisplayService.availableRates.indexOf(DisplayService.refreshRate)
+    readonly property int scaleIndex: DisplayService.scalePresets.findIndex(s => Math.abs(s - DisplayService.scale) < 0.02)
+
     onCardOpened: DisplayService.refresh()
 
     Timer {
@@ -16,10 +19,6 @@ DropdownCard {
     }
 
     CardSection {
-        CardHeader {
-            text: "Display"
-        }
-
         CardIconRow {
             icon: "brightness"
             iconLevel: BrightnessService.percent / 100
@@ -35,7 +34,6 @@ DropdownCard {
         }
 
         CardRow {
-            visible: DisplayService.resolutionText.length > 0 || DisplayService.renderGpu.length > 0 || DisplayService.dgpuStatus.length > 0
             height: statsCol.implicitHeight
 
             Column {
@@ -44,23 +42,23 @@ DropdownCard {
                 width: parent.width - Theme.cardIconCol
                 topPadding: 4
 
-                KvRow {
-                    visible: DisplayService.resolutionText.length > 0
+                CardKvRow {
                     label: "Resolution"
-                    value: DisplayService.resolutionText
+                    value: DisplayService.resolutionText.length > 0 ? DisplayService.resolutionText : "—"
+                    valueColor: DisplayService.resolutionText.length > 0 ? Theme.colFg : Theme.colMuted
                 }
 
-                KvRow {
-                    visible: DisplayService.renderGpu.length > 0
+                CardKvRow {
                     label: "Render GPU"
-                    value: DisplayService.renderGpu
+                    value: DisplayService.renderGpu.length > 0 ? DisplayService.renderGpu : "—"
+                    valueColor: DisplayService.renderGpu.length > 0 ? Theme.colFg : Theme.colMuted
                 }
 
-                KvRow {
-                    visible: DisplayService.dgpuName.length > 0 && DisplayService.dgpuStatus.length > 0
+                CardKvRow {
+                    visible: DisplayService.dgpuName.length > 0
                     label: DisplayService.dgpuName
-                    value: DisplayService.dgpuStatus
-                    valueColor: DisplayService.dgpuActive ? Theme.colHov : Theme.colMuted
+                    value: DisplayService.dgpuStatus.length > 0 ? DisplayService.dgpuStatus : "—"
+                    valueColor: DisplayService.dgpuActive ? Theme.colPeach : Theme.colMuted
                 }
             }
         }
@@ -70,18 +68,14 @@ DropdownCard {
         visible: DisplayService.availableRates.length > 1
         showDivider: true
 
-        CardHeader {
-            text: "Refresh rate"
-        }
-
-        CardRow {
-            height: Theme.buttonHeight + 6
-
-            SegmentedBar {
-                labels: DisplayService.availableRates.map(r => r + " Hz")
-                activeIndex: DisplayService.availableRates.indexOf(DisplayService.refreshRate)
-                onPicked: idx => DisplayService.setRefreshRate(DisplayService.availableRates[idx])
-            }
+        CardSegmentedRow {
+            icon: "refresh"
+            iconLevel: DisplayService.availableRates.length > 1 && root.rateIndex >= 0
+                ? root.rateIndex / (DisplayService.availableRates.length - 1)
+                : 0
+            labels: DisplayService.availableRates.map(r => r + " Hz")
+            activeIndex: root.rateIndex
+            onPicked: idx => DisplayService.setRefreshRate(DisplayService.availableRates[idx])
         }
     }
 
@@ -89,44 +83,14 @@ DropdownCard {
         visible: DisplayService.monitorName.length > 0
         showDivider: true
 
-        CardHeader {
-            text: "Scale"
-        }
-
-        CardRow {
-            height: Theme.buttonHeight + 6
-
-            SegmentedBar {
-                labels: DisplayService.scalePresets.map(s => s + "×")
-                activeIndex: DisplayService.scalePresets.findIndex(s => Math.abs(s - DisplayService.scale) < 0.02)
-                onPicked: idx => DisplayService.setScale(DisplayService.scalePresets[idx])
-            }
-        }
-    }
-
-    component KvRow: Item {
-        id: kv
-        property string label: ""
-        property string value: ""
-        property color valueColor: Theme.colFg
-        width: parent ? parent.width : 0
-        height: Theme.controlHeight
-
-        UiText {
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            text: kv.label
-            color: Theme.colSubtle
-            font.weight: Font.Medium
-        }
-
-        UiText {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            text: kv.value
-            color: kv.valueColor
-            font.bold: true
-            tnum: true
+        CardSegmentedRow {
+            icon: "scale"
+            iconLevel: DisplayService.scalePresets.length > 1 && root.scaleIndex >= 0
+                ? root.scaleIndex / (DisplayService.scalePresets.length - 1)
+                : 0
+            labels: DisplayService.scalePresets.map(s => s + "×")
+            activeIndex: root.scaleIndex
+            onPicked: idx => DisplayService.setScale(DisplayService.scalePresets[idx])
         }
     }
 }

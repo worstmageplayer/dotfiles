@@ -97,7 +97,7 @@ CardRow {
 
     Item {
         x: 0
-        width: root.height
+        width: Theme.cardTile
         height: root.height
 
         Icon {

@@ -283,6 +283,16 @@ function build(name, o) {
       S(circle([12, 12], 8));
       F(circle([12, 12], 3.4), o.off ? 'main' : 'peach');
       break;
+    case 'vpn': {
+      const shield = o.connected
+        ? 'M19 9.2 V6 L12 3 L5 6 V11.5 C5 15.8 7.6 19.1 10.6 20.5'
+        : 'M12 3 L19 6 V11.5 C19 16.2 15.9 19.6 12 21 C8.1 19.6 5 16.2 5 11.5 V6 Z';
+      out.push({ d: shield, mode: 'stroke', tone: 'main', w: sw });
+      break;
+    }
+    case 'bookmark':
+      S(poly([[6.5, 4.5], [17.5, 4.5], [17.5, 19.8], [12, 15.8], [6.5, 19.8]], true));
+      break;
   }
   return out;
 }

@@ -21,9 +21,23 @@ Rectangle {
         readonly property int count: Math.max(1, seg.labels.length)
         readonly property real btnW: (width - (count - 1) * 4) / count
         readonly property real btnRadius: Theme.radiusLg - anchors.margins
+        property int pillIdx: seg.activeIndex >= 0 ? seg.activeIndex : 0
+        property bool slidePill: false
+        property bool wasActive: seg.activeIndex >= 0
+
+        Connections {
+            target: seg
+            function onActiveIndexChanged() {
+                if (seg.activeIndex >= 0) {
+                    segInner.slidePill = segInner.wasActive;
+                    segInner.pillIdx = seg.activeIndex;
+                }
+                segInner.wasActive = seg.activeIndex >= 0;
+            }
+        }
 
         Rectangle {
-            x: Math.max(0, seg.activeIndex) * (segInner.btnW + 4)
+            x: segInner.pillIdx * (segInner.btnW + 4)
             y: 0
             width: segInner.btnW
             height: Theme.buttonHeight
@@ -32,6 +46,7 @@ Rectangle {
             opacity: seg.activeIndex >= 0 ? 1 : 0
 
             Behavior on x {
+                enabled: segInner.slidePill
                 NumberAnimation {
                     duration: 180
                     easing.type: Easing.OutCubic

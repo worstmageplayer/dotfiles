@@ -49,10 +49,11 @@ Singleton {
     readonly property int cardRadius: 28
     readonly property int cardGap: 12
     readonly property int cardIconCol: 42
-    readonly property int cardListIndent: 38
+    readonly property int cardListIndent: 34
     readonly property int cardBleed: 4
     readonly property int cardTile: 32
     readonly property int cardListTextX: 32
+    readonly property int heroRowHeight: 54
     readonly property real revealFade: 0.12
     readonly property real revealPerPx: 0.018 / 32
     readonly property real revealOffsetY: -8

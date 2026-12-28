@@ -22,7 +22,6 @@ DropdownCard {
 
     DeviceSection {
         id: outSec
-        title: "Output"
         kind: "output"
         currentNode: AudioService.activeOutputSink
         volumeNode: AudioService.defaultSink
@@ -33,10 +32,6 @@ DropdownCard {
     CardSection {
         visible: AudioService.streams.length > 0
         showDivider: true
-
-        CardHeader {
-            text: "Apps"
-        }
 
         Repeater {
             model: ScriptModel {
@@ -59,7 +54,6 @@ DropdownCard {
         id: inSec
         visible: AudioService.defaultSource !== null
         showDivider: true
-        title: "Input"
         kind: "input"
         currentNode: AudioService.defaultSource
         nodes: AudioService.sources
@@ -89,24 +83,21 @@ DropdownCard {
             }
         }
 
-        CardHeader {
-            text: "Equalizer"
-        }
-
         CardIconRow {
+            twoLine: true
             icon: "equalizer"
             iconInteractive: true
             iconOff: !EqService.enabled
             label: EqService.activePreset
             value: {
                 if (!EqService.available)
-                    return "inactive";
+                    return "unavailable";
                 if (!EqService.enabled)
-                    return "off";
-                return EqService.preampDb < -0.05 ? eqSec.formatDb(EqService.preampDb) : "on";
+                    return "";
+                return EqService.preampDb < -0.05 ? eqSec.formatDb(EqService.preampDb) : "";
             }
-            valueMuted: !EqService.enabled || !EqService.available
-            subtitle: EqService.activeDeviceLabel
+            valueMuted: !EqService.available
+            subtitle: EqService.available ? EqService.activeDeviceLabel : "EQ module not loaded"
             pickable: true
             expanded: eqSec.eqOpen
             onIconClicked: EqService.toggleEnabled()
@@ -128,20 +119,6 @@ DropdownCard {
                 width: parent.width
                 topPadding: 4
                 spacing: 8
-
-                CardRow {
-                    visible: !EqService.available
-                    height: inactiveHint.implicitHeight
-
-                    UiText {
-                        id: inactiveHint
-                        width: parent.width
-                        text: "Link pipewire/10-eq.conf and restart PipeWire to activate"
-                        color: Theme.colMuted
-                        wrapMode: Text.WordWrap
-                        font.pixelSize: 11
-                    }
-                }
 
                 CardRow {
                     height: 146
@@ -176,7 +153,7 @@ DropdownCard {
                                         if (eqSec.activeBand >= 0)
                                             return eqSec.formatDb(EqService.gains[eqSec.activeBand]);
                                         if (!EqService.enabled)
-                                            return "Bypassed";
+                                            return "";
                                         return EqService.preampDb < -0.05 ? "Preamp " + eqSec.formatDb(EqService.preampDb) : "±12 dB";
                                     }
                                     color: eqSec.activeBand >= 0 ? Theme.colHov : Theme.colMuted
@@ -439,7 +416,6 @@ DropdownCard {
                         required property var modelData
                         label: modelData.name
                         active: EqService.activePreset === modelData.name
-                        status: modelData.custom ? "custom" : ""
                         onClicked: {
                             EqService.applyPreset(modelData.name);
                             eqSec.presetsOpen = false;
@@ -470,17 +446,12 @@ DropdownCard {
 
     component DeviceSection: CardSection {
         id: sec
-        property string title: ""
         property string kind: "output"
         property PwNode currentNode: null
         property PwNode volumeNode: currentNode
         property var nodes: []
         property bool listOpen: false
         signal picked(PwNode node)
-
-        CardHeader {
-            text: sec.title
-        }
 
         ChannelRow {
             node: sec.volumeNode

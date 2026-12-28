@@ -11,11 +11,12 @@ Item {
     property bool revealed: open
     property real revealClock: 0
     property bool revealRunning: false
+    property real openP: open ? 1 : 0
 
     width: parent ? parent.width : 0
-    height: open ? contentHeight : 0
+    height: contentHeight * openP
     clip: true
-    visible: open || height > 0.5
+    visible: open || openP > 0.005
     opacity: open ? 1 : 0
 
     function clamp01(v) {
@@ -54,7 +55,7 @@ Item {
         }
     }
 
-    Behavior on height {
+    Behavior on openP {
         NumberAnimation {
             duration: 220
             easing.type: Easing.OutCubic

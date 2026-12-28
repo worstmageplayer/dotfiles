@@ -21,12 +21,14 @@ Item {
     property bool animated: true
 
     property bool ready: false
+    property real _prevLevel: 1
     property real bumpD: 0
     property real actionRot: 0
     property real partX: 0
     property real partY: 0
     property real extD: 0
     property real wholeX: 0
+    property real refreshKick: 0
     property real wave0P: 1
     property real wave1P: 1
     property real crossP: 0
@@ -38,13 +40,16 @@ Item {
     property real awakeGlowP: 0
 
     readonly property real sw: strokeWidth * 24 / Math.max(1, size)
-    readonly property bool isSlashable: name === "wifi" || name === "mic" || name === "bluetooth" || name === "equalizer" || name === "keep-awake"
+    readonly property bool isSlashable: name === "wifi" || name === "mic" || name === "bluetooth" || name === "equalizer" || name === "keep-awake" || name === "vpn"
     readonly property bool isVolume: name === "volume"
     readonly property bool isBattery: name === "battery"
     readonly property bool isBrightness: name === "brightness"
     readonly property bool isBluetooth: name === "bluetooth"
     readonly property bool isPower: name === "power"
     readonly property bool isFlexChevron: name === "chevron-down"
+    readonly property bool isRefresh: name === "refresh"
+    readonly property bool isScale: name === "scale"
+    readonly property bool isPowerMode: name === "power-mode"
     readonly property real rotOriginX: name === "reboot" ? 12.42 : name === "suspend" ? 12.66 : 12
     readonly property real rotOriginY: name === "reboot" ? 12.67 : name === "suspend" ? 11.43 : 12
 
@@ -102,6 +107,36 @@ Item {
         }
     }
 
+    property real refreshP: root.level
+    Behavior on refreshP {
+        enabled: root.ready && root.animated && root.isRefresh
+        NumberAnimation {
+            duration: 230
+            easing.type: Easing.OutBack
+            easing.overshoot: 1.3
+        }
+    }
+
+    property real scaleP: root.level
+    Behavior on scaleP {
+        enabled: root.ready && root.animated && root.isScale
+        NumberAnimation {
+            duration: 240
+            easing.type: Easing.OutBack
+            easing.overshoot: 1.5
+        }
+    }
+
+    property real powerModeP: root.level
+    Behavior on powerModeP {
+        enabled: root.ready && root.animated && root.isPowerMode
+        NumberAnimation {
+            duration: 260
+            easing.type: Easing.OutBack
+            easing.overshoot: 1.5
+        }
+    }
+
     readonly property var volOnParts: isVolume ? G.build("volume", { sw: sw, level: level, off: false }) : []
     readonly property var volOffParts: isVolume ? G.build("volume", { sw: sw, level: level, off: true }) : []
     readonly property var volWaves: volOnParts.length > 1 ? volOnParts.slice(1) : []
@@ -110,7 +145,7 @@ Item {
     readonly property var btDots: isBluetooth ? G.build("bluetooth", { sw: sw, off: false, connected: true }).slice(1) : []
 
     readonly property var baseParts: {
-        if (isFlexChevron || isPower)
+        if (isFlexChevron || isPower || isRefresh || isScale || isPowerMode)
             return [];
         if (isVolume)
             return volOnParts.length > 0 ? [volOnParts[0]] : [];
@@ -128,6 +163,8 @@ Item {
             return G.build("equalizer", { sw: sw, off: false });
         if (name === "keep-awake")
             return G.build("keep-awake", { sw: sw, off: off });
+        if (name === "vpn")
+            return G.build("vpn", { sw: sw, off: false, connected: connected });
         return G.build(name, { sw: sw, level: level, off: off, charging: charging, connected: connected, low: low });
     }
 
@@ -159,6 +196,7 @@ Item {
     }
 
     Component.onCompleted: {
+        _prevLevel = level;
         wave0P = off ? 0 : 1;
         wave1P = off ? 0 : 1;
         crossP = off ? 1 : 0;
@@ -169,6 +207,14 @@ Item {
         awakeRingY = 0;
         awakeGlowP = awake ? 1 : 0;
         ready = true;
+    }
+
+    onLevelChanged: {
+        if (ready && animated && isRefresh && Math.abs(level - _prevLevel) > 0.01) {
+            refreshKickAnim.peak = level > _prevLevel ? 1.8 : -1.2;
+            refreshKickAnim.restart();
+        }
+        _prevLevel = level;
     }
 
     onAwakeChanged: {
@@ -276,6 +322,13 @@ Item {
         id: chevNudgeAnim
         NumberAnimation { target: root; property: "wholeX"; from: 0; to: root.name === "chevron-left" ? -2.0 : 2.0; duration: 85; easing.type: Easing.OutCubic }
         NumberAnimation { target: root; property: "wholeX"; to: 0; duration: 125; easing.type: Easing.OutCubic }
+    }
+
+    SequentialAnimation {
+        id: refreshKickAnim
+        property real peak: 1.8
+        NumberAnimation { target: root; property: "refreshKick"; from: 0; to: refreshKickAnim.peak; duration: 90; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "refreshKick"; to: 0; duration: 150; easing.type: Easing.OutCubic }
     }
 
     ParallelAnimation {
@@ -507,6 +560,226 @@ Item {
                         root.color.b + (Theme.colPeach.b - root.color.b) * root.awakeGlowP,
                         root.color.a + (Theme.colPeach.a - root.color.a) * root.awakeGlowP
                     )
+                }
+            }
+
+            Item {
+                id: refreshItem
+                visible: root.isRefresh
+                width: 24
+                height: 24
+                readonly property real t2: Math.max(0, Math.min(1, root.refreshP))
+
+                Shape {
+                    width: 24
+                    height: 24
+                    preferredRendererType: Shape.CurveRenderer
+                    transform: Translate {
+                        x: root.refreshKick
+                    }
+
+                    ShapePath {
+                        strokeColor: root.color
+                        fillColor: "transparent"
+                        strokeWidth: root.sw
+                        capStyle: ShapePath.RoundCap
+                        joinStyle: ShapePath.RoundJoin
+
+                        PathSvg {
+                            path: "M13 5L18.5 5A2.5 2.5 0 0 1 21 7.5L21 16.5A2.5 2.5 0 0 1 18.5 19L13 19A2.5 2.5 0 0 1 10.5 16.5L10.5 7.5A2.5 2.5 0 0 1 13 5Z"
+                        }
+                    }
+                }
+
+                Shape {
+                    width: 24
+                    height: 24
+                    opacity: 0.74
+                    preferredRendererType: Shape.CurveRenderer
+                    transform: Translate {
+                        x: root.refreshKick * 0.45
+                    }
+
+                    ShapePath {
+                        strokeColor: root.color
+                        fillColor: "transparent"
+                        strokeWidth: root.sw
+                        capStyle: ShapePath.RoundCap
+                        startX: 7
+                        startY: 7.2
+                        PathLine { x: 7; y: 16.8 }
+                    }
+                }
+
+                Shape {
+                    visible: refreshItem.t2 > 0.01
+                    width: 24
+                    height: 24
+                    opacity: 0.46 * refreshItem.t2
+                    preferredRendererType: Shape.CurveRenderer
+                    transform: Translate {
+                        x: 6.2 - 2.7 * refreshItem.t2
+                    }
+
+                    ShapePath {
+                        strokeColor: root.color
+                        fillColor: "transparent"
+                        strokeWidth: root.sw
+                        capStyle: ShapePath.RoundCap
+                        startX: 0
+                        startY: 9.4
+                        PathLine { x: 0; y: 14.6 }
+                    }
+                }
+            }
+
+            Item {
+                id: scaleItem
+                visible: root.isScale
+                width: 24
+                height: 24
+                readonly property real tipD: 6.4 + root.scaleP * 3.8
+                readonly property real tailD: 1.8 + root.scaleP * 0.7
+                readonly property real d45: 0.70710678
+                readonly property real tx1: 12 + tipD * d45
+                readonly property real ty1: 12 - tipD * d45
+                readonly property real sx1: 12 + tailD * d45
+                readonly property real sy1: 12 - tailD * d45
+                readonly property real tx2: 12 - tipD * d45
+                readonly property real ty2: 12 + tipD * d45
+                readonly property real sx2: 12 - tailD * d45
+                readonly property real sy2: 12 + tailD * d45
+
+                Shape {
+                    width: 24
+                    height: 24
+                    preferredRendererType: Shape.CurveRenderer
+
+                    ShapePath {
+                        strokeColor: root.color
+                        fillColor: "transparent"
+                        strokeWidth: root.sw
+                        capStyle: ShapePath.RoundCap
+                        joinStyle: ShapePath.RoundJoin
+                        startX: scaleItem.sx1
+                        startY: scaleItem.sy1
+                        PathLine { x: scaleItem.tx1; y: scaleItem.ty1 }
+                    }
+
+                    ShapePath {
+                        strokeColor: root.color
+                        fillColor: "transparent"
+                        strokeWidth: root.sw
+                        capStyle: ShapePath.RoundCap
+                        joinStyle: ShapePath.RoundJoin
+                        startX: scaleItem.tx1 - 0.500
+                        startY: scaleItem.ty1 + 4.069
+                        PathLine { x: scaleItem.tx1; y: scaleItem.ty1 }
+                        PathLine { x: scaleItem.tx1 - 4.069; y: scaleItem.ty1 + 0.500 }
+                    }
+
+                    ShapePath {
+                        strokeColor: root.color
+                        fillColor: "transparent"
+                        strokeWidth: root.sw
+                        capStyle: ShapePath.RoundCap
+                        joinStyle: ShapePath.RoundJoin
+                        startX: scaleItem.sx2
+                        startY: scaleItem.sy2
+                        PathLine { x: scaleItem.tx2; y: scaleItem.ty2 }
+                    }
+
+                    ShapePath {
+                        strokeColor: root.color
+                        fillColor: "transparent"
+                        strokeWidth: root.sw
+                        capStyle: ShapePath.RoundCap
+                        joinStyle: ShapePath.RoundJoin
+                        startX: scaleItem.tx2 + 0.500
+                        startY: scaleItem.ty2 - 4.069
+                        PathLine { x: scaleItem.tx2; y: scaleItem.ty2 }
+                        PathLine { x: scaleItem.tx2 + 4.069; y: scaleItem.ty2 - 0.500 }
+                    }
+                }
+            }
+
+            Item {
+                id: powerModeItem
+                visible: root.isPowerMode
+                width: 24
+                height: 24
+                readonly property real deg: -54 + root.powerModeP * 108
+                readonly property real rad: (deg - 90) * Math.PI / 180
+                readonly property real prog: Math.max(0, Math.min(1, (deg + 54) / 108))
+
+                Shape {
+                    width: 24
+                    height: 24
+                    opacity: 0.28
+                    preferredRendererType: Shape.CurveRenderer
+
+                    ShapePath {
+                        strokeColor: root.color
+                        fillColor: "transparent"
+                        strokeWidth: root.sw
+                        capStyle: ShapePath.RoundCap
+
+                        PathAngleArc {
+                            centerX: 12
+                            centerY: 13.8
+                            radiusX: 8.2
+                            radiusY: 8.2
+                            startAngle: 148
+                            sweepAngle: 244
+                            moveToStart: true
+                        }
+                    }
+                }
+
+                Shape {
+                    width: 24
+                    height: 24
+                    preferredRendererType: Shape.CurveRenderer
+
+                    ShapePath {
+                        strokeColor: root.color
+                        fillColor: "transparent"
+                        strokeWidth: root.sw
+                        capStyle: ShapePath.RoundCap
+
+                        PathAngleArc {
+                            centerX: 12
+                            centerY: 13.8
+                            radiusX: 8.2
+                            radiusY: 8.2
+                            startAngle: 148
+                            sweepAngle: (0.2 + 0.8 * powerModeItem.prog) * 244
+                            moveToStart: true
+                        }
+                    }
+
+                    ShapePath {
+                        strokeColor: root.color
+                        fillColor: "transparent"
+                        strokeWidth: root.sw
+                        capStyle: ShapePath.RoundCap
+                        startX: 12
+                        startY: 13.8
+                        PathLine {
+                            x: 12 + 5.7 * Math.cos(powerModeItem.rad)
+                            y: 13.8 + 5.7 * Math.sin(powerModeItem.rad)
+                        }
+                    }
+                }
+
+                Rectangle {
+                    x: 12 - 1.75
+                    y: 13.8 - 1.75
+                    width: 3.5
+                    height: 3.5
+                    radius: 1.75
+                    color: root.color
+                    antialiasing: true
                 }
             }
         }

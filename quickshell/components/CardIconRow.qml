@@ -15,15 +15,22 @@ CardRow {
     property string value: ""
     property bool valueMuted: false
     property string subtitle: ""
+    property color subtitleColor: Theme.colSubtle
+    property bool twoLine: false
     property bool pickable: false
     property bool expanded: false
+    property bool _ready: false
+    readonly property color tileBackdrop: tile.backdrop
+    readonly property color tileInk: tile.ink
     property alias iconData: customIcon.data
     default property alias extraData: midCol.data
 
     signal iconClicked()
     signal labelClicked()
 
-    height: Math.max(Theme.cardTile, midCol.implicitHeight) + 12
+    height: twoLine ? Theme.heroRowHeight : Math.max(Theme.cardTile, midCol.implicitHeight) + 12
+
+    Component.onCompleted: _ready = true
 
     HoverSurface {
         id: tile
@@ -60,8 +67,16 @@ CardRow {
         id: midCol
         x: Theme.cardIconCol
         width: parent.width - Theme.cardIconCol
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 7
+        y: Math.round((parent.height - height) / 2)
+        spacing: root.twoLine ? 5 : 7
+
+        Behavior on y {
+            enabled: root.twoLine && root._ready
+            NumberAnimation {
+                duration: 150
+                easing.type: Easing.OutCubic
+            }
+        }
 
         Item {
             id: topRow
@@ -118,14 +133,24 @@ CardRow {
         }
 
         UiText {
+            id: subText
             visible: root.subtitle.length > 0
             width: parent.width
             height: 16
             verticalAlignment: Text.AlignVCenter
             text: root.subtitle
             elide: Text.ElideRight
-            color: Theme.colSubtle
+            color: root.subtitleColor
             font.weight: Font.Medium
+            opacity: visible ? 1 : 0
+
+            Behavior on opacity {
+                enabled: root.twoLine && root._ready
+                NumberAnimation {
+                    duration: 150
+                    easing.type: Easing.OutCubic
+                }
+            }
         }
     }
 }

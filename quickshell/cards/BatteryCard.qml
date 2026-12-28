@@ -8,13 +8,18 @@ import qs.services
 DropdownCard {
     id: root
 
+    readonly property var powerProfileList: [PowerProfile.PowerSaver, PowerProfile.Balanced, PowerProfile.Performance]
+    readonly property int profileIndex: {
+        if (PowerProfiles.profile === PowerProfile.PowerSaver)
+            return 0;
+        if (PowerProfiles.profile === PowerProfile.Performance)
+            return 2;
+        return 1;
+    }
+
     onCardOpened: BatteryService.refreshConservation()
 
     CardSection {
-        CardHeader {
-            text: "Battery"
-        }
-
         CardIconRow {
             icon: "battery"
             iconLevel: BatteryService.percent / 100
@@ -39,25 +44,25 @@ DropdownCard {
                 width: parent.width - Theme.cardIconCol
                 topPadding: 4
 
-                KvRow {
-                    visible: BatteryService.timeText.length > 0
+                CardKvRow {
                     label: BatteryService.charging ? "Full in" : "Time left"
-                    value: BatteryService.timeText
+                    value: BatteryService.timeText.length > 0 ? BatteryService.timeText : "—"
+                    valueColor: BatteryService.timeText.length > 0 ? Theme.colFg : Theme.colMuted
                 }
 
-                KvRow {
-                    visible: BatteryService.powerRate > 0.05
+                CardKvRow {
                     label: BatteryService.charging ? "Charging at" : "Power draw"
-                    value: BatteryService.powerRate.toFixed(1) + " W"
+                    value: BatteryService.powerRate > 0.05 ? BatteryService.powerRate.toFixed(1) + " W" : "—"
+                    valueColor: BatteryService.powerRate > 0.05 ? Theme.colFg : Theme.colMuted
                 }
 
-                KvRow {
+                CardKvRow {
                     visible: BatteryService.healthSupported
                     label: "Health"
                     value: BatteryService.healthPercent + "%"
                 }
 
-                KvRow {
+                CardKvRow {
                     visible: BatteryService.energyCapacity > 0
                     label: "Energy"
                     value: BatteryService.energy.toFixed(1) + " / " + BatteryService.energyCapacity.toFixed(1) + " Wh"
@@ -74,7 +79,6 @@ DropdownCard {
                 label: "Conservation mode"
                 active: BatteryService.conservationMode
                 busy: BatteryService.conservationBusy
-                status: BatteryService.conservationMode ? "on" : "off"
                 onClicked: BatteryService.toggleConservation()
             }
         }
@@ -84,91 +88,20 @@ DropdownCard {
         visible: BatteryService.powerProfilesAvailable
         showDivider: true
 
-        CardHeader {
-            text: "Power mode"
-        }
-
-        CardRow {
-            height: Theme.buttonHeight + 6
-
-            Rectangle {
-                x: Theme.cardIconCol
-                width: parent.width - Theme.cardIconCol
-                height: parent.height
-                radius: Theme.radiusLg
-                color: Theme.colCrust
-
-                Item {
-                    id: segInner
-                    anchors.fill: parent
-                    anchors.margins: 3
-                    readonly property real btnW: (width - 8) / 3
-                    readonly property real btnRadius: Theme.radiusLg - anchors.margins
-                    readonly property int activeIdx: {
-                        if (PowerProfiles.profile === PowerProfile.PowerSaver)
-                            return 0;
-                        if (PowerProfiles.profile === PowerProfile.Performance)
-                            return 2;
-                        return 1;
-                    }
-
-                    Rectangle {
-                        x: segInner.activeIdx * (segInner.btnW + 4)
-                        y: 0
-                        width: segInner.btnW
-                        height: Theme.buttonHeight
-                        radius: segInner.btnRadius
-                        color: Theme.colHov
-
-                        Behavior on x {
-                            NumberAnimation {
-                                duration: 180
-                                easing.type: Easing.OutCubic
-                            }
-                        }
-                    }
-
-                    Row {
-                        anchors.fill: parent
-                        spacing: 4
-
-                        ProfileBtn {
-                            width: segInner.btnW
-                            radius: segInner.btnRadius
-                            label: "Saver"
-                            profile: PowerProfile.PowerSaver
-                        }
-
-                        ProfileBtn {
-                            width: segInner.btnW
-                            radius: segInner.btnRadius
-                            label: "Balanced"
-                            profile: PowerProfile.Balanced
-                        }
-
-                        ProfileBtn {
-                            width: segInner.btnW
-                            radius: segInner.btnRadius
-                            label: "Performance"
-                            profile: PowerProfile.Performance
-                        }
-                    }
-                }
+        CardSegmentedRow {
+            icon: "power-mode"
+            iconLevel: root.profileIndex / 2
+            labels: ["Saver", "Balanced", "Performance"]
+            activeIndex: root.profileIndex
+            onPicked: idx => {
+                PowerProfiles.profile = root.powerProfileList[idx];
             }
         }
     }
 
     CardSection {
+        visible: BatteryService.otherDevices.length > 0
         showDivider: true
-
-        CardHeader {
-            text: "Other devices"
-        }
-
-        CardEmpty {
-            visible: BatteryService.otherDevices.length === 0
-            text: "No other devices"
-        }
 
         Repeater {
             model: ScriptModel {
@@ -188,54 +121,6 @@ DropdownCard {
                 CardBar {
                     value: modelData.percentage
                     low: pct <= BatteryService.lowThreshold
-                }
-            }
-        }
-    }
-
-    component KvRow: Item {
-        id: kv
-        property string label: ""
-        property string value: ""
-        width: parent ? parent.width : 0
-        height: Theme.controlHeight
-
-        UiText {
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            text: kv.label
-            color: Theme.colSubtle
-            font.weight: Font.Medium
-        }
-
-        UiText {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            text: kv.value
-            font.bold: true
-            tnum: true
-        }
-    }
-
-    component ProfileBtn: HoverSurface {
-        id: pb
-        property string label: ""
-        property int profile: PowerProfile.Balanced
-        readonly property bool selected: PowerProfiles.profile === profile
-
-        height: Theme.buttonHeight
-        showFill: !selected
-        onClicked: PowerProfiles.profile = pb.profile
-
-        UiText {
-            anchors.centerIn: parent
-            text: pb.label
-            color: pb.selected ? Theme.colBg : pb.ink
-            font.bold: true
-
-            Behavior on color {
-                ColorAnimation {
-                    duration: 140
                 }
             }
         }
