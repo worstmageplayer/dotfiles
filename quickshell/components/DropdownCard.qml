@@ -9,6 +9,7 @@ PanelWindow {
 
     required property var bar
     property Item anchorItem: null
+    property Item activeAnchor: null
     property real cardW: Theme.cardWidth
     default property alias contentData: content.data
 
@@ -69,6 +70,16 @@ PanelWindow {
         item: cardItem
     }
 
+    onWidthChanged: {
+        if (shown)
+            Qt.callLater(syncAnchor);
+    }
+
+    onCardWChanged: {
+        if (shown)
+            Qt.callLater(syncAnchor);
+    }
+
     onCardHChanged: {
         if (phase !== "grow" && phase !== "open")
             return;
@@ -79,6 +90,36 @@ PanelWindow {
             step(0);
         } else {
             idle = false;
+        }
+    }
+
+    Connections {
+        target: root.bar
+        enabled: root.shown
+        function onWidthChanged() {
+            Qt.callLater(root.syncAnchor);
+        }
+    }
+
+    Connections {
+        target: root.activeAnchor
+        enabled: root.shown && target !== null
+        function onXChanged() {
+            Qt.callLater(root.syncAnchor);
+        }
+        function onWidthChanged() {
+            Qt.callLater(root.syncAnchor);
+        }
+    }
+
+    Connections {
+        target: root.activeAnchor ? root.activeAnchor.parent : null
+        enabled: root.shown && target !== null
+        function onXChanged() {
+            Qt.callLater(root.syncAnchor);
+        }
+        function onWidthChanged() {
+            Qt.callLater(root.syncAnchor);
         }
     }
 
@@ -177,6 +218,21 @@ PanelWindow {
         phase = "closing";
     }
 
+    function syncAnchor() {
+        const target = activeAnchor || anchorItem;
+        if (!shown || !target || bar.width <= 0)
+            return;
+        const p = target.mapToItem(null, target.width / 2, 0);
+        moduleX = p.x;
+        cardX = Math.max(cardW / 2 + 8, Math.min(bar.width - cardW / 2 - 8, p.x));
+        if (phase === "closing" && shove) {
+            shove.x = Math.max(shove.w / 2 + 8, Math.min(bar.width - shove.w / 2 - 8, moduleX));
+            stepShove();
+        } else {
+            step(0);
+        }
+    }
+
     function open(anchor) {
         const target = anchor || anchorItem;
         if (!target || isOpen)
@@ -184,6 +240,7 @@ PanelWindow {
         if (bar.activeCard && bar.activeCard !== root)
             bar.activeCard.close();
         bar.activeCard = root;
+        activeAnchor = target;
         isOpen = true;
         cardOpened();
         const p = target.mapToItem(null, target.width / 2, 0);
