@@ -4,14 +4,21 @@ local opts = function(desc) return { desc = desc, noremap = true, silent = true 
 
 -- <leader> mappings
 map("n", "<leader>?", function()
-  local keymaps = vim.api.nvim_get_keymap("")
-  local results = {}
+  local keymaps = vim.list_extend(
+    vim.api.nvim_get_keymap(""),
+    vim.api.nvim_buf_get_keymap(0, "")
+  )
+  local results, seen = {}, {}
 
   for _, keymap in ipairs(keymaps) do
     if keymap.lhs:find("^" .. vim.g.mapleader) then
       local desc = keymap.desc or ""
       local lhs = keymap.lhs:gsub("^" .. vim.g.mapleader, "<leader>")
-      table.insert(results, string.format("%-5s %-15s %s", keymap.mode, lhs, desc))
+      local key = keymap.mode .. ":" .. lhs
+      if not seen[key] then
+        seen[key] = true
+        table.insert(results, string.format("%-5s %-15s %s", keymap.mode, lhs, desc))
+      end
     end
   end
 
@@ -56,13 +63,6 @@ map("n", "<leader>?", function()
     end
   })
 end, opts("Show <leader> mappings"))
-
--- Better help
-map("n", "K", function ()
-  vim.lsp.buf.hover {
-    border = "single",
-  }
-end, opts("Help"))
 
 -- Refactor
 map("n", "<leader>rs", function()
@@ -162,8 +162,8 @@ map('n', '<A-[>', [[/\v\{<CR>zz]], opts("Search next '{' and centers"))
 map('n', '<A-]>', [[?\v\{<CR>zz]], opts("Search prev '{' and centers"))
 
 -- Scroll half-page and center the cursor
-map('n', '<C-u>', [[<C-u><CR>zz]], opts(""))
-map('n', '<C-d>', [[<C-d><CR>zz]], opts(""))
+map('n', '<C-u>', [[<C-u>zz]], opts(""))
+map('n', '<C-d>', [[<C-d>zz]], opts(""))
 
 map('n', 'j', [[gj]], opts(""))
 map('n', 'k', [[gk]], opts(""))
@@ -218,14 +218,11 @@ map('n', '<leader>vf', function ()
   vim.api.nvim_win_set_cursor(0, { end_row + 1, end_col })
 end, opts("Visual select function"))
 
--- Text Surround
-map("v", "<leader>\"", "<Esc> `>a\"<Esc> `<i\"<Esc>", opts("Surround selection in double quotes"))
-map("v", "<leader>\'", "<Esc> `>a\'<Esc> `<i\'<Esc>", opts("Surround selection in single quotes"))
-map("v", "<leader>(", "<Esc> `>a)<Esc> `<i(<Esc>", opts("Surround selection in parenthesis"))
-map("v", "<leader>{", "<Esc> `>a}<Esc> `<i{<Esc>", opts("Surround selection in curly braces"))
-map("v", "<leader>[", "<Esc> `>a]<Esc> `<i[<Esc>", opts("Surround selection in square brackets"))
-map("v", "<leader><", "<Esc> `>a><Esc> `<i<<Esc>", opts("Surround selection in angle brackets"))
-
-map("n", "<leader>fl", function()
-  require("fzf-lua").files()
-end, opts("fzf find"))
+-- Fuzzy finder (fzf-lua)
+map("n", "<leader>fl", function() require("fzf-lua").files() end, opts("Find files"))
+map("n", "<leader>fg", function() require("fzf-lua").live_grep() end, opts("Live grep"))
+map("n", "<leader>fb", function() require("fzf-lua").buffers() end, opts("Find buffers"))
+map("n", "<leader>fr", function() require("fzf-lua").oldfiles() end, opts("Recent files"))
+map("n", "<leader>fd", function() require("fzf-lua").diagnostics_workspace() end, opts("Workspace diagnostics"))
+map("n", "<leader>fs", function() require("fzf-lua").lsp_document_symbols() end, opts("Document symbols"))
+map("n", "<leader>fh", function() require("fzf-lua").helptags() end, opts("Help tags"))

@@ -2,12 +2,12 @@ local servers = {
   lua_ls = {
     on_init = function(client, _)
       local path = vim.fn.getcwd()
-      if vim.uv.fs_stat(path .. '/.luarc.json') or vim.uv.fs_stat(path .. '/.luarc.jsonc') then
+      if vim.uv.fs_stat(path .. "/.luarc.json") or vim.uv.fs_stat(path .. "/.luarc.jsonc") then
         return
       end
 
-      client.config.settings.Lua = vim.tbl_deep_extend('force', client.config.settings.Lua, {
-        runtime = { version = 'LuaJIT' },
+      client.config.settings.Lua = vim.tbl_deep_extend("force", client.config.settings.Lua, {
+        runtime = { version = "LuaJIT" },
         workspace = {
           checkThirdParty = false,
           library = { vim.env.VIMRUNTIME },
@@ -17,8 +17,6 @@ local servers = {
     settings = { Lua = {} },
   },
 
-  pyright = {},
-  ts_ls = {},
   clangd = {},
 
   qmlls = {
@@ -27,10 +25,10 @@ local servers = {
   },
 
   rust_analyzer = {
-    root_markers = { 'Cargo.toml' },
+    root_markers = { "Cargo.toml" },
     settings = {
-      ['rust-analyzer'] = {
-        check = { command = 'clippy' },
+      ["rust-analyzer"] = {
+        check = { command = "clippy" },
         cargo = { allFeatures = true },
         procMacro = { enable = true },
       },
@@ -38,10 +36,50 @@ local servers = {
   },
 }
 
-local capabilities = require('blink.cmp').get_lsp_capabilities()
+local capabilities = require("blink.cmp").get_lsp_capabilities()
 
 for server, config in pairs(servers) do
-  config.capabilities = vim.tbl_deep_extend('force', capabilities, config.capabilities or {})
+  config.capabilities = vim.tbl_deep_extend("force", capabilities, config.capabilities or {})
   vim.lsp.config(server, config)
   vim.lsp.enable(server)
 end
+
+vim.g.autoformat = false
+
+vim.keymap.set("n", "<leader>tf", function()
+  vim.g.autoformat = not vim.g.autoformat
+  vim.notify("Format on save: " .. (vim.g.autoformat and "on" or "off"))
+end, { desc = "Toggle format on save", silent = true })
+
+local lsp_group = vim.api.nvim_create_augroup("user-lsp", { clear = true })
+
+vim.api.nvim_create_autocmd("LspAttach", {
+  group = lsp_group,
+  callback = function(ev)
+    local buf = ev.buf
+    local map = function(mode, lhs, rhs, desc)
+      vim.keymap.set(mode, lhs, rhs, { buffer = buf, desc = desc, silent = true })
+    end
+
+    map("n", "gd", vim.lsp.buf.definition, "Go to definition")
+    map("n", "gD", vim.lsp.buf.declaration, "Go to declaration")
+    map("n", "gl", vim.diagnostic.open_float, "Line diagnostics")
+    map({ "n", "v" }, "<leader>ca", vim.lsp.buf.code_action, "LSP code action")
+    map({ "n", "v" }, "<leader>cf", function()
+      vim.lsp.buf.format({ bufnr = buf, async = true })
+    end, "Format buffer")
+  end,
+})
+
+vim.api.nvim_create_autocmd("BufWritePre", {
+  group = lsp_group,
+  callback = function(ev)
+    if not vim.g.autoformat then
+      return
+    end
+    local clients = vim.lsp.get_clients({ bufnr = ev.buf, method = "textDocument/formatting" })
+    if #clients > 0 then
+      vim.lsp.buf.format({ bufnr = ev.buf, timeout_ms = 2000 })
+    end
+  end,
+})

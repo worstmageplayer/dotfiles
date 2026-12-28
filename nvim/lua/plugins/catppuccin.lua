@@ -35,11 +35,12 @@ require("catppuccin").setup({
         end,
     },
     integrations = {
-        alpha = true,
         blink_cmp = true,
         fzf = true,
         gitsigns = true,
         markdown = true,
+        mini = { enabled = true },
+        render_markdown = true,
         native_lsp = {
             enabled = true,
             underlines = {
