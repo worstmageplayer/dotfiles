@@ -14,6 +14,9 @@ Rectangle {
     radius: Theme.radiusLg
     color: Theme.colCrust
 
+    onLabelsChanged: segInner.hoveredIndex = -1
+    onVisibleChanged: if (!visible) segInner.hoveredIndex = -1
+
     Item {
         id: segInner
         anchors.fill: parent
@@ -24,6 +27,7 @@ Rectangle {
         property int pillIdx: seg.activeIndex >= 0 ? seg.activeIndex : 0
         property bool slidePill: false
         property bool wasActive: seg.activeIndex >= 0
+        property int hoveredIndex: -1
 
         Connections {
             target: seg
@@ -36,7 +40,48 @@ Rectangle {
             }
         }
 
+        // Layer 1: hover fills + base labels (underneath the selected pill)
+        Row {
+            anchors.fill: parent
+            spacing: 4
+
+            Repeater {
+                model: seg.labels
+
+                Rectangle {
+                    id: slot
+                    required property string modelData
+                    required property int index
+                    readonly property bool hovered: segInner.hoveredIndex === index
+                    readonly property bool selected: seg.activeIndex === index
+
+                    width: segInner.btnW
+                    height: Theme.buttonHeight
+                    radius: segInner.btnRadius
+                    color: slot.hovered && !slot.selected ? Theme.colSurface : "transparent"
+
+                    UiText {
+                        anchors.fill: parent
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        text: slot.modelData
+                        color: slot.hovered ? Theme.colFg : Theme.colText2
+                        font.bold: true
+                        tnum: true
+
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: 140
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Layer 2: sliding selected pill with clipped dark knockout labels
         Rectangle {
+            id: pill
             x: segInner.pillIdx * (segInner.btnW + 4)
             y: 0
             width: segInner.btnW
@@ -44,6 +89,7 @@ Rectangle {
             radius: segInner.btnRadius
             color: Theme.colHov
             opacity: seg.activeIndex >= 0 ? 1 : 0
+            clip: true
 
             Behavior on x {
                 enabled: segInner.slidePill
@@ -58,8 +104,33 @@ Rectangle {
                     duration: 140
                 }
             }
+
+            Row {
+                x: -pill.x
+                width: segInner.width
+                height: parent.height
+                spacing: 4
+
+                Repeater {
+                    model: seg.labels
+
+                    UiText {
+                        required property string modelData
+
+                        width: segInner.btnW
+                        height: Theme.buttonHeight
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        text: modelData
+                        color: Theme.colBg
+                        font.bold: true
+                        tnum: true
+                    }
+                }
+            }
         }
 
+        // Layer 3: transparent hit targets
         Row {
             anchors.fill: parent
             spacing: 4
@@ -67,32 +138,22 @@ Rectangle {
             Repeater {
                 model: seg.labels
 
-                HoverSurface {
-                    id: segBtn
-                    required property string modelData
+                Item {
+                    id: hitSlot
                     required property int index
-                    readonly property bool selected: seg.activeIndex === index
 
                     width: segInner.btnW
                     height: Theme.buttonHeight
-                    radius: segInner.btnRadius
-                    showFill: !selected
-                    onClicked: seg.picked(segBtn.index)
 
-                    UiText {
-                        anchors.fill: parent
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                        text: segBtn.modelData
-                        color: segBtn.selected ? Theme.colBg : segBtn.ink
-                        font.bold: true
-                        tnum: true
-
-                        Behavior on color {
-                            ColorAnimation {
-                                duration: 140
-                            }
+                    ClickArea {
+                        id: hitArea
+                        onContainsMouseChanged: {
+                            if (hitArea.containsMouse)
+                                segInner.hoveredIndex = hitSlot.index;
+                            else if (segInner.hoveredIndex === hitSlot.index)
+                                segInner.hoveredIndex = -1;
                         }
+                        onClicked: seg.picked(hitSlot.index)
                     }
                 }
             }
