@@ -18,8 +18,6 @@ PanelWindow {
     implicitHeight: Theme.barHeight
     color: Theme.colBg
 
-    property var activeCard: null
-
     IdleInhibitor {
         window: root
         enabled: KeepAwakeService.active
@@ -27,7 +25,7 @@ PanelWindow {
 
     MouseArea {
         anchors.fill: parent
-        onClicked: root.activeCard?.close()
+        onClicked: dropdown.close()
     }
 
     TextMetrics {
@@ -54,129 +52,143 @@ PanelWindow {
 
     readonly property real iconCapOffset: Math.floor((root.implicitHeight - Math.ceil(barFontMetrics.height)) / 2) + barFontMetrics.ascent - barFontMetrics.capitalHeight / 2 - root.implicitHeight / 2
 
-    RowLayout {
-        anchors.fill: parent
-        spacing: 0
+    Item {
+        anchors {
+            left: parent.left
+            leftMargin: 6
+            top: parent.top
+            bottom: parent.bottom
+        }
+        width: Math.max(0, clockBar.x - 14)
+        clip: true
 
         WorkspaceStrip {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.leftMargin: 6
+            height: parent.height
+        }
+    }
+
+    RowLayout {
+        anchors {
+            right: parent.right
+            top: parent.top
+            bottom: parent.bottom
+        }
+        spacing: 0
+
+        BarModule {
+            id: vpnBar
+            cardHost: dropdown
+            page: vpnCard
+            dimmed: !VpnService.connected && !VpnService.busy
+
+            VpnBadge {
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: root.iconCapOffset
+                fgColor: vpnBar.fgColor
+                cutColor: Theme.colBg
+                connected: VpnService.connected
+                connecting: VpnService.busy
+                country: VpnService.activeCountry
+            }
         }
 
-        RowLayout {
-            Layout.fillHeight: true
-            Layout.alignment: Qt.AlignRight
-            spacing: 0
+        BarModule {
+            id: wifiBar
+            cardHost: dropdown
+            page: wifiCard
+            dimmed: !WifiService.enabled || !WifiService.connected
 
-            BarModule {
-                id: vpnBar
-                card: vpnCard
-                dimmed: !VpnService.connected && !VpnService.busy
+            BarIcon {
+                name: "wifi"
+                level: WifiService.connected ? WifiService.signal / 100 : 0
+                off: !WifiService.enabled
+                color: wifiBar.fgColor
+            }
+        }
 
-                VpnBadge {
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.verticalCenterOffset: root.iconCapOffset
-                    fgColor: vpnBar.fgColor
-                    cutColor: Theme.colBg
-                    connected: VpnService.connected
-                    connecting: VpnService.busy
-                    country: VpnService.activeCountry
-                }
+        BarModule {
+            id: btBar
+            cardHost: dropdown
+            page: bluetoothCard
+            dimmed: !BluetoothService.enabled
+
+            BarIcon {
+                name: "bluetooth"
+                off: !BluetoothService.enabled
+                connected: BluetoothService.connected
+                color: btBar.fgColor
+            }
+        }
+
+        BarModule {
+            id: brightnessBar
+            cardHost: dropdown
+            page: displayCard
+            itemSpacing: Theme.barCompactGap
+            onStepped: steps => BrightnessService.step(steps)
+
+            BarIcon {
+                name: "brightness"
+                level: BrightnessService.percent / 100
+                color: brightnessBar.fgColor
             }
 
-            BarModule {
-                id: wifiBar
-                card: wifiCard
-                dimmed: !WifiService.enabled || !WifiService.connected
+            BarPercent {
+                value: BrightnessService.percent
+                color: brightnessBar.fgColor
+            }
+        }
 
-                BarIcon {
-                    name: "wifi"
-                    level: WifiService.connected ? WifiService.signal / 100 : 0
-                    off: !WifiService.enabled
-                    color: wifiBar.fgColor
-                }
+        BarModule {
+            id: volumeBar
+            cardHost: dropdown
+            page: volumeCard
+            itemSpacing: Theme.barCompactGap
+            dimmed: AudioService.muted
+            onStepped: steps => AudioService.stepVolume(AudioService.defaultSink, steps)
+
+            BarIcon {
+                name: "volume"
+                level: AudioService.volume
+                off: AudioService.muted
+                color: volumeBar.fgColor
             }
 
-            BarModule {
-                id: btBar
-                card: bluetoothCard
-                dimmed: !BluetoothService.enabled
+            BarPercent {
+                value: AudioService.volumePercent
+                color: volumeBar.fgColor
+            }
+        }
 
-                BarIcon {
-                    name: "bluetooth"
-                    off: !BluetoothService.enabled
-                    connected: BluetoothService.connected
-                    color: btBar.fgColor
-                }
+        BarModule {
+            id: batteryBar
+            cardHost: dropdown
+            page: batteryCard
+            itemSpacing: Theme.barCompactGap
+
+            BarIcon {
+                name: "battery"
+                level: BatteryService.percent / 100
+                charging: BatteryService.charging
+                low: BatteryService.low
+                color: batteryBar.fgColor
             }
 
-            BarModule {
-                id: brightnessBar
-                card: displayCard
-                itemSpacing: Theme.barCompactGap
-                onStepped: steps => BrightnessService.step(steps)
-
-                BarIcon {
-                    name: "brightness"
-                    level: BrightnessService.percent / 100
-                    color: brightnessBar.fgColor
-                }
-
-                BarPercent {
-                    value: BrightnessService.percent
-                    color: brightnessBar.fgColor
-                }
+            BarPercent {
+                value: BatteryService.percent
+                color: batteryBar.fgColor
             }
+        }
 
-            BarModule {
-                id: volumeBar
-                card: volumeCard
-                itemSpacing: Theme.barCompactGap
-                dimmed: AudioService.muted
-                onStepped: steps => AudioService.stepVolume(AudioService.defaultSink, steps)
+        BarModule {
+            id: powerBar
+            cardHost: dropdown
+            page: powerCard
 
-                BarIcon {
-                    name: "volume"
-                    level: AudioService.volume
-                    off: AudioService.muted
-                    color: volumeBar.fgColor
-                }
-
-                BarPercent {
-                    value: AudioService.volumePercent
-                    color: volumeBar.fgColor
-                }
-            }
-
-            BarModule {
-                id: batteryBar
-                card: batteryCard
-                itemSpacing: Theme.barCompactGap
-
-                BarIcon {
-                    name: "battery"
-                    level: BatteryService.percent / 100
-                    charging: BatteryService.charging
-                    low: BatteryService.low
-                    color: batteryBar.fgColor
-                }
-
-                BarPercent {
-                    value: BatteryService.percent
-                    color: batteryBar.fgColor
-                }
-            }
-
-            BarModule {
-                id: powerBar
-                card: powerCard
-
-                BarIcon {
-                    name: "power"
-                    awake: KeepAwakeService.active
-                    color: powerBar.fgColor
-                }
+            BarIcon {
+                name: "power"
+                awake: KeepAwakeService.active
+                color: powerBar.fgColor
             }
         }
     }
@@ -185,7 +197,8 @@ PanelWindow {
         id: clockBar
         anchors.centerIn: parent
         height: root.implicitHeight
-        card: clockCard
+        cardHost: dropdown
+        page: clockCard
 
         BarText {
             width: Math.ceil(clockMetrics.width)
@@ -196,14 +209,19 @@ PanelWindow {
         }
     }
 
-    ClockCard { id: clockCard; bar: root; anchorItem: clockBar }
-    BluetoothCard { id: bluetoothCard; bar: root; anchorItem: btBar }
-    VpnCard { id: vpnCard; bar: root; anchorItem: vpnBar }
-    WifiCard { id: wifiCard; bar: root; anchorItem: wifiBar }
-    BatteryCard { id: batteryCard; bar: root; anchorItem: batteryBar }
-    DisplayCard { id: displayCard; bar: root; anchorItem: brightnessBar }
-    PowerCard { id: powerCard; bar: root; anchorItem: powerBar }
-    VolumeCard { id: volumeCard; bar: root; anchorItem: volumeBar }
+    DropdownCard {
+        id: dropdown
+        bar: root
+
+        ClockCard { id: clockCard; host: dropdown; anchorItem: clockBar }
+        BluetoothCard { id: bluetoothCard; host: dropdown; anchorItem: btBar }
+        VpnCard { id: vpnCard; host: dropdown; anchorItem: vpnBar }
+        WifiCard { id: wifiCard; host: dropdown; anchorItem: wifiBar }
+        BatteryCard { id: batteryCard; host: dropdown; anchorItem: batteryBar }
+        DisplayCard { id: displayCard; host: dropdown; anchorItem: brightnessBar }
+        PowerCard { id: powerCard; host: dropdown; anchorItem: powerBar }
+        VolumeCard { id: volumeCard; host: dropdown; anchorItem: volumeBar }
+    }
 
     component BarPercent: BarText {
         property int value: 0

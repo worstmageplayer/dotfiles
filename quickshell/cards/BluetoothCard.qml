@@ -4,7 +4,7 @@ import Quickshell.Bluetooth as Bt
 import qs.components
 import qs.services
 
-DropdownCard {
+CardPage {
     id: root
 
     CardSection {

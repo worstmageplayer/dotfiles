@@ -3,7 +3,7 @@ import qs
 import qs.components
 import qs.services
 
-DropdownCard {
+CardPage {
     id: root
 
     readonly property var awakeDurations: [30, 60, 120, 0]

@@ -3,7 +3,7 @@ import qs
 import qs.components
 import qs.services
 
-DropdownCard {
+CardPage {
     id: root
 
     readonly property int rateIndex: DisplayService.availableRates.indexOf(DisplayService.refreshRate)

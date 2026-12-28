@@ -5,7 +5,7 @@ import qs
 import qs.components
 import qs.services
 
-DropdownCard {
+CardPage {
     id: root
 
     property string expandedSsid: ""

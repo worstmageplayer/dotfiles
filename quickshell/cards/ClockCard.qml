@@ -3,8 +3,10 @@ import qs
 import qs.components
 import qs.services
 
-DropdownCard {
+CardPage {
     id: root
+
+    group: "center"
 
     property int viewYear: ClockService.year
     property int viewMonth: ClockService.month

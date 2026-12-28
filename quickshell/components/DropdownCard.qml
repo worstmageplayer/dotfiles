@@ -8,26 +8,31 @@ PanelWindow {
     id: root
 
     required property var bar
-    property Item anchorItem: null
-    property Item activeAnchor: null
-    property real cardW: Theme.cardWidth
-    default property alias contentData: content.data
+    default property alias pagesData: pageHost.data
 
+    property var activePage: null
+    property var exitingPage: null
+    property var pendingPage: null
+
+    readonly property Item activeAnchor: activePage ? activePage.anchorItem : null
+    readonly property real cardW: activePage ? activePage.cardW : Theme.cardWidth
     readonly property real ph: bar.implicitHeight
     readonly property real gap: Theme.cardGap
     readonly property real blendMax: 36
     readonly property real closeBlendMax: 28
     readonly property real cardRadius: Theme.cardRadius
-    readonly property real maxCardH: root.height > 0 ? Math.max(120, root.height - gap - 16) : Math.max(40, content.implicitHeight)
-    readonly property real cardH: Math.min(Math.max(40, content.implicitHeight), maxCardH)
+    readonly property real activeContentH: activePage ? activePage.pageHeight : 40
+    readonly property real maxCardH: root.height > 0 ? Math.max(120, root.height - gap - 16) : Math.max(40, activeContentH)
+    readonly property real cardH: Math.min(Math.max(40, activeContentH), maxCardH)
     readonly property real revealFade: Theme.revealFade
     readonly property real revealPerPx: Theme.revealPerPx
     readonly property real budStartTop: -22
     readonly property real budReleaseTop: -14
     readonly property var presets: ({
-        settle: { cw: [170, 17], ch: [110, 16], cy: [110, 15] },
-        bud: { cw: [145, 19], ch: [145, 19], cy: [400, 30] },
-        grow: { cw: [290, 28.5], ch: [310, 29.5], cy: [220, 23] }
+        settle: { cw: [170, 17], ch: [110, 16], cy: [110, 15], cx: [270, 27.5] },
+        bud:    { cw: [145, 19], ch: [145, 19], cy: [400, 30], cx: [270, 27.5] },
+        grow:   { cw: [290, 28.5], ch: [310, 29.5], cy: [220, 23], cx: [270, 27.5] },
+        morph:  { cw: [290, 28.5], ch: [260, 26.5], cy: [220, 23], cx: [270, 27.5] }
     })
 
     property string phase: "closed"
@@ -41,15 +46,18 @@ PanelWindow {
     property real cardX: 0
     property real curRadius: cardRadius
     property real curPower: 3
-    property var sp: ({ cw: spring(0), ch: spring(0), cy: spring(budStartTop) })
+    property var sp: ({ cw: spring(0), ch: spring(0), cy: spring(budStartTop), cx: spring(0) })
     property var shove: null
     property vector4d cardGeo: Qt.vector4d(0, 0, 0, 0)
     property real blend: 0
 
-    readonly property bool shown: phase !== "closed"
+    // Option A: inside-card directional slide + crossfade state
+    property bool morphing: false
+    property real morphClock: 0
+    property int morphDir: 1
+    property real morphOutOpacity: 1
 
-    signal cardOpened()
-    signal cardClosed()
+    readonly property bool shown: phase !== "closed"
 
     screen: bar.screen
     visible: shown
@@ -81,10 +89,10 @@ PanelWindow {
     }
 
     onCardHChanged: {
-        if (phase !== "grow" && phase !== "open")
+        if (phase !== "grow" && phase !== "open" && phase !== "morph")
             return;
         sp.ch.t = cardH;
-        if (phase === "open" && Math.abs(sp.cy.x - sp.cy.t) < 1 && Math.abs(sp.cy.v) < 5) {
+        if (phase === "open" && !morphing && Math.abs(sp.cy.x - sp.cy.t) < 1 && Math.abs(sp.cy.v) < 5 && Math.abs(sp.cx.x - sp.cx.t) < 1) {
             sp.ch.x = cardH;
             sp.ch.v = 0;
             step(0);
@@ -150,16 +158,41 @@ PanelWindow {
         return Math.max(0, Math.min(1, v));
     }
 
+    function clampedX(mx, w) {
+        return Math.max(w / 2 + 8, Math.min(bar.width - w / 2 - 8, mx));
+    }
+
+    function anchorCenter(page) {
+        const target = page ? page.anchorItem : null;
+        if (!target)
+            return moduleX;
+        return target.mapToItem(null, target.width / 2, 0).x;
+    }
+
     function revealOf(item) {
         if (revealed)
             return 1;
         if (rowsReady < 0 || !item.parent)
             return 0;
-        const y = item.parent.mapToItem(content, 0, item.y).y;
+        const y = item.parent.mapToItem(pageHost, 0, item.y).y;
         return clamp01((revealClock - rowsReady - Math.max(0, y) * revealPerPx) / revealFade);
     }
 
+    function clearExiting() {
+        if (exitingPage) {
+            exitingPage.animOpacity = 1;
+            exitingPage.animSlideX = 0;
+            exitingPage = null;
+        }
+        morphing = false;
+    }
+
     function startBud() {
+        clearExiting();
+        if (activePage) {
+            activePage.animOpacity = 1;
+            activePage.animSlideX = 0;
+        }
         sp.cw.x = 24;
         sp.cw.v = 0;
         sp.cw.t = 30;
@@ -169,6 +202,9 @@ PanelWindow {
         sp.cy.x = budStartTop;
         sp.cy.v = 0;
         sp.cy.t = gap;
+        sp.cx.x = cardX;
+        sp.cx.v = 0;
+        sp.cx.t = cardX;
         usePreset("bud");
         phase = "bud";
         revealed = false;
@@ -181,6 +217,7 @@ PanelWindow {
         sp.cw.t = cardW;
         sp.ch.t = cardH;
         sp.cy.t = gap;
+        sp.cx.t = cardX;
         usePreset("grow");
         phase = "grow";
     }
@@ -193,6 +230,9 @@ PanelWindow {
         sp.ch.v = 0;
         sp.cy.x = cardGeo.y - shove.h / 2;
         sp.cy.v = -shove.dist * 1.35 * Math.pow(1 - p, 0.35) / shove.dur;
+        sp.cx.x = shove.x;
+        sp.cx.v = 0;
+        sp.cx.t = cardX;
         if (rowsReady >= 0)
             rowsReady += clock - revealClock;
         revealClock = clock;
@@ -219,34 +259,132 @@ PanelWindow {
     }
 
     function syncAnchor() {
-        const target = activeAnchor || anchorItem;
-        if (!shown || !target || bar.width <= 0)
+        if (!shown || !activeAnchor || bar.width <= 0)
             return;
-        const p = target.mapToItem(null, target.width / 2, 0);
+        const p = activeAnchor.mapToItem(null, activeAnchor.width / 2, 0);
         moduleX = p.x;
-        cardX = Math.max(cardW / 2 + 8, Math.min(bar.width - cardW / 2 - 8, p.x));
+        cardX = clampedX(p.x, cardW);
+        sp.cx.x = cardX;
+        sp.cx.t = cardX;
+        sp.cx.v = 0;
         if (phase === "closing" && shove) {
-            shove.x = Math.max(shove.w / 2 + 8, Math.min(bar.width - shove.w / 2 - 8, moduleX));
+            shove.x = clampedX(moduleX, shove.w);
             stepShove();
         } else {
             step(0);
         }
     }
 
-    function open(anchor) {
-        const target = anchor || anchorItem;
-        if (!target || isOpen)
+    function _beginPageBud(page) {
+        activePage = page;
+        const mx = anchorCenter(page);
+        moduleX = mx;
+        cardX = clampedX(mx, page.cardW);
+        page.cardOpened();
+        startBud();
+        idle = false;
+        step(0);
+        cardItem.forceActiveFocus();
+    }
+
+    function _morphTo(page) {
+        const prev = activePage;
+        const prevMx = moduleX;
+        const nextMx = anchorCenter(page);
+        const nextCardX = clampedX(nextMx, page.cardW);
+        const dir = nextMx >= prevMx ? 1 : -1;
+
+        const curW = Math.max(24, cardGeo.z);
+        const curH = Math.max(35, cardGeo.w);
+        const curTop = cardGeo.y - cardGeo.w / 2;
+        const curX = cardGeo.x;
+
+        // Clean any older exiting page if scrubbing rapidly mid-crossfade
+        if (exitingPage && exitingPage !== prev && exitingPage !== page) {
+            exitingPage.animOpacity = 1;
+            exitingPage.animSlideX = 0;
+        }
+
+        const outStartOp = prev ? prev.animOpacity : 1;
+        phase = "morph";
+        morphing = true;
+        exitingPage = prev;
+        activePage = page;
+
+        if (prev)
+            prev.cardClosed();
+        page.cardOpened();
+
+        moduleX = nextMx;
+        cardX = nextCardX;
+
+        // Lock current card geometry into springs so horizontal + height morph starts seamlessly
+        sp.cw.x = curW;
+        sp.cw.t = page.cardW;
+        sp.ch.x = curH;
+        sp.ch.t = cardH;
+        sp.cy.x = curTop;
+        sp.cy.t = gap;
+        sp.cx.x = curX;
+        sp.cx.t = nextCardX;
+        usePreset("morph");
+
+        revealed = true;
+        rowsReady = clock;
+        scroller.contentY = 0;
+
+        morphDir = dir;
+        morphClock = 0;
+        morphOutOpacity = outStartOp;
+
+        page.animOpacity = 0;
+        page.animSlideX = -dir * 16;
+
+        idle = false;
+        step(0);
+        cardItem.forceActiveFocus();
+    }
+
+    function open(page) {
+        if (!page || !page.anchorItem)
             return;
-        if (bar.activeCard && bar.activeCard !== root)
-            bar.activeCard.close();
-        bar.activeCard = root;
-        activeAnchor = target;
+
+        // Case 1: Already open on this page
+        if (isOpen && activePage === page && pendingPage === null)
+            return;
+
+        // Case 2: Currently open on another page (or mid-handoff shove)
+        if (isOpen) {
+            if (phase === "closing") {
+                pendingPage = page;
+                return;
+            }
+            const prev = activePage;
+            if (prev && prev.group === page.group && phase !== "bud") {
+                _morphTo(page);
+            } else {
+                // Option 3 Hybrid: far jump across groups (e.g. Clock <-> right cluster)
+                clearExiting();
+                if (prev)
+                    prev.cardClosed();
+                pendingPage = page;
+                startShove();
+                idle = false;
+            }
+            return;
+        }
+
+        // Case 3: Opening from closed (or reversing an ongoing close shove on the same page)
+        const sameClosing = phase === "closing" && shove && shove.dur > 0 && activePage === page;
+        clearExiting();
+        pendingPage = null;
+        activePage = page;
         isOpen = true;
-        cardOpened();
-        const p = target.mapToItem(null, target.width / 2, 0);
-        moduleX = p.x;
-        cardX = Math.max(cardW / 2 + 8, Math.min(bar.width - cardW / 2 - 8, p.x));
-        if (phase === "closing" && shove.dur > 0)
+        const mx = anchorCenter(page);
+        moduleX = mx;
+        cardX = clampedX(mx, page.cardW);
+        page.cardOpened();
+        if (sameClosing)
             reverseShove();
         else
             startBud();
@@ -259,20 +397,21 @@ PanelWindow {
     function close() {
         if (!isOpen)
             return;
+        pendingPage = null;
+        clearExiting();
         isOpen = false;
-        if (bar.activeCard === root)
-            bar.activeCard = null;
         grab.active = false;
+        if (activePage)
+            activePage.cardClosed();
         startShove();
         idle = false;
-        cardClosed();
     }
 
-    function toggle(anchor) {
-        if (isOpen)
+    function toggle(page) {
+        if (isOpen && activePage === page && pendingPage === null)
             close();
         else
-            open(anchor);
+            open(page);
     }
 
     function focusCard() {
@@ -284,9 +423,16 @@ PanelWindow {
         const s = shove;
         const p = s.dur > 0 ? clamp01((clock - s.at) / s.dur) : 1;
         if (p >= 1) {
-            phase = "closed";
             shove = null;
             blend = 0;
+            if (pendingPage) {
+                const next = pendingPage;
+                pendingPage = null;
+                _beginPageBud(next);
+                return;
+            }
+            phase = "closed";
+            activePage = null;
             idle = true;
             return;
         }
@@ -296,6 +442,49 @@ PanelWindow {
         const smooth = ramp * ramp * (3 - 2 * ramp);
         const k = s.blend + (closeBlendMax - s.blend) * smooth;
         blend = k * clamp01(1 - top / gap) * clamp01((top + s.h) / Math.max(1, curRadius));
+    }
+
+    function stepMorphContent(dt) {
+        if (!morphing)
+            return;
+        morphClock += dt;
+
+        // Outgoing: 110ms fade-out + 140ms directional OutCubic slide (+dir * 16px, moving with cursor)
+        let outDone = true;
+        if (exitingPage) {
+            const outFadeP = clamp01(morphClock / 0.11);
+            const outSlideP = clamp01(morphClock / 0.14);
+            const outEase = 1 - Math.pow(1 - outSlideP, 3);
+            exitingPage.animOpacity = morphOutOpacity * (1 - outFadeP);
+            exitingPage.animSlideX = morphDir * 16 * outEase;
+            if (outFadeP >= 1) {
+                exitingPage.animOpacity = 1;
+                exitingPage.animSlideX = 0;
+                exitingPage = null;
+            } else {
+                outDone = false;
+            }
+        }
+
+        // Incoming: 25ms lead then 165ms fade-in + 20ms lead then 190ms OutCubic slide (-dir * 16px -> 0, moving with cursor)
+        let inDone = true;
+        if (activePage) {
+            const inFadeP = clamp01((morphClock - 0.025) / 0.165);
+            const inSlideP = clamp01((morphClock - 0.020) / 0.190);
+            const inEase = 1 - Math.pow(1 - inSlideP, 3);
+            activePage.animOpacity = inFadeP;
+            activePage.animSlideX = -morphDir * 16 * (1 - inEase);
+            if (inFadeP < 1 || inSlideP < 1)
+                inDone = false;
+        }
+
+        if (outDone && inDone) {
+            if (activePage) {
+                activePage.animOpacity = 1;
+                activePage.animSlideX = 0;
+            }
+            morphing = false;
+        }
     }
 
     function step(rawDt) {
@@ -320,10 +509,20 @@ PanelWindow {
                 startGrow();
         }
 
+        stepMorphContent(dt);
+
         const cw = Math.max(0, sp.cw.x);
         const ch = Math.max(0, sp.ch.x);
         const ctop = sp.cy.x;
-        const cx = Math.max(cw / 2 + 8, Math.min(bar.width - cw / 2 - 8, moduleX));
+        let cx;
+        if (phase === "bud" || phase === "grow") {
+            cx = clampedX(moduleX, cw);
+            sp.cx.x = cx;
+            sp.cx.t = cardX;
+            sp.cx.v = 0;
+        } else {
+            cx = clampedX(sp.cx.x, cw);
+        }
 
         if (rowsReady < 0 && phase !== "bud" && cw >= cardW * 0.9 && ch >= cardH * 0.85)
             rowsReady = clock;
@@ -337,12 +536,15 @@ PanelWindow {
         cardGeo = Qt.vector4d(cx, ctop + ch / 2, cw, ch);
         blend = blendMax * clamp01(1 - ctop / gap) * clamp01((ctop + ch) / gap);
 
-        if (phase === "grow" && rowsReady >= 0 && Math.abs(sp.cw.x - sp.cw.t) < 1 && Math.abs(sp.ch.x - sp.ch.t) < 1 && Math.abs(sp.cy.x - sp.cy.t) < 1) {
+        if ((phase === "grow" || phase === "morph") && rowsReady >= 0 && !morphing
+                && Math.abs(sp.cw.x - sp.cw.t) < 1 && Math.abs(sp.ch.x - sp.ch.t) < 1
+                && Math.abs(sp.cy.x - sp.cy.t) < 1 && Math.abs(sp.cx.x - sp.cx.t) < 1) {
             phase = "open";
             usePreset("settle");
         }
         const settled = Object.values(sp).every(s => Math.abs(s.x - s.t) < 0.05 && Math.abs(s.v) < 0.05);
-        if (rowsReady >= 0 && clock - rowsReady > 0.04 + revealFade + cardH * revealPerPx && settled) {
+        const revealDone = revealed || (rowsReady >= 0 && clock - rowsReady > 0.04 + revealFade + cardH * revealPerPx);
+        if (revealDone && !morphing && settled) {
             revealed = true;
             idle = true;
         }
@@ -377,9 +579,9 @@ PanelWindow {
             id: scroller
             anchors.fill: parent
             contentWidth: width
-            contentHeight: content.implicitHeight
+            contentHeight: root.activeContentH
             boundsBehavior: Flickable.StopAtBounds
-            interactive: content.implicitHeight > root.cardH
+            interactive: root.activeContentH > root.cardH
 
             function clampScroll() {
                 const maxY = Math.max(0, contentHeight - height);
@@ -390,13 +592,12 @@ PanelWindow {
             onContentHeightChanged: clampScroll()
             onHeightChanged: clampScroll()
 
-            Column {
-                id: content
+            Item {
+                id: pageHost
                 readonly property var revealHost: root
-                x: (root.cardX - root.cardW / 2) - cardItem.x
+                x: (root.phase === "bud" || root.phase === "grow") ? (root.cardX - root.cardW / 2) - cardItem.x : 0
                 width: root.cardW
-                topPadding: 6
-                bottomPadding: 6
+                height: root.activeContentH
             }
         }
     }
