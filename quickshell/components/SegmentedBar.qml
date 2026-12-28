@@ -80,7 +80,9 @@ Rectangle {
                     onClicked: seg.picked(segBtn.index)
 
                     UiText {
-                        anchors.centerIn: parent
+                        anchors.fill: parent
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
                         text: segBtn.modelData
                         color: segBtn.selected ? Theme.colBg : segBtn.ink
                         font.bold: true
