@@ -17,6 +17,12 @@ DropdownCard {
         goToday();
     }
 
+    Binding {
+        target: ClockService
+        property: "needSeconds"
+        value: root.shown
+    }
+
     function goToday() {
         viewYear = ClockService.year;
         viewMonth = ClockService.month;

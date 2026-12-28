@@ -104,6 +104,13 @@ Singleton {
         onTriggered: root.refresh()
     }
 
+    Timer {
+        id: nmMonitorRestartTimer
+        interval: 1500
+        repeat: false
+        onTriggered: nmMonitor.running = true
+    }
+
     Process {
         id: nmMonitor
         running: true
@@ -111,6 +118,7 @@ Singleton {
         stdout: SplitParser {
             onRead: () => debounceTimer.restart()
         }
+        onExited: nmMonitorRestartTimer.restart()
     }
 
     Process {

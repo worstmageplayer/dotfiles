@@ -10,7 +10,7 @@ HoverSurface {
     property bool expandable: false
     property bool expanded: false
 
-    width: row.implicitWidth + 20
+    width: Math.ceil(row.implicitWidth) + 20
     height: Theme.buttonHeight
     radius: Theme.radiusMd
     restFill: primary ? Theme.colHov : Theme.colSurface
@@ -18,7 +18,8 @@ HoverSurface {
 
     Row {
         id: row
-        anchors.centerIn: parent
+        x: (parent.width - width) / 2
+        anchors.verticalCenter: parent.verticalCenter
         spacing: 5
 
         UiText {

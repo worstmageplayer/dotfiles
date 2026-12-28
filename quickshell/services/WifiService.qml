@@ -41,7 +41,7 @@ Singleton {
             return band;
         if (ip)
             return ip;
-        return "Connected";
+        return "";
     }
 
     function toggle() {
@@ -67,7 +67,9 @@ Singleton {
         id: detailProc
         command: [
             "sh", "-c",
-            "nmcli -t -f IP4.ADDRESS device show " + (root.device ? root.device.name : "wlan0") + "; echo ---; nmcli -t -f ACTIVE,FREQ dev wifi list --rescan no"
+            "nmcli -t -f IP4.ADDRESS device show \"$1\"; echo ---; nmcli -t -f ACTIVE,FREQ dev wifi list --rescan no",
+            "--",
+            root.device ? root.device.name : "wlan0"
         ]
         stdout: StdioCollector {
             onStreamFinished: {

@@ -1,5 +1,6 @@
 pragma Singleton
 
+import QtQuick
 import Quickshell
 import Quickshell.Io
 
@@ -44,6 +45,13 @@ Singleton {
         }
     }
 
+    Timer {
+        id: monitorRestartTimer
+        interval: 1500
+        repeat: false
+        onTriggered: backlightMonitor.running = true
+    }
+
     Process {
         id: backlightMonitor
         running: true
@@ -54,6 +62,7 @@ Singleton {
                     getProc.running = true;
             }
         }
+        onExited: monitorRestartTimer.restart()
     }
 
     Process {

@@ -495,8 +495,217 @@ Item {
                 }
             }
 
+            Loader {
+                active: root.isFlexChevron
+                width: 24
+                height: 24
+                sourceComponent: flexChevronComp
+            }
+
+            Loader {
+                active: root.isPower
+                width: 24
+                height: 24
+                sourceComponent: powerComp
+            }
+
+            Loader {
+                active: root.isRefresh
+                width: 24
+                height: 24
+                sourceComponent: refreshComp
+            }
+
+            Loader {
+                active: root.isScale
+                width: 24
+                height: 24
+                sourceComponent: scaleComp
+            }
+
+            Loader {
+                active: root.isPowerMode
+                width: 24
+                height: 24
+                sourceComponent: powerModeComp
+            }
+        }
+
+        Loader {
+            active: root.isSlashable
+            width: 24
+            height: 24
+            sourceComponent: slashComp
+        }
+    }
+
+    Component {
+        id: flexChevronComp
+
+        Shape {
+            width: 24
+            height: 24
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeColor: root.color
+                fillColor: "transparent"
+                strokeWidth: root.sw
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+                startX: 6
+                startY: 9 + 6 * root.flexP
+                PathLine { x: 12; y: 15 - 6 * root.flexP }
+                PathLine { x: 18; y: 9 + 6 * root.flexP }
+            }
+        }
+    }
+
+    Component {
+        id: powerComp
+
+        Item {
+            width: 24
+            height: 24
+            transform: Translate {
+                y: root.awakeRingY
+            }
+
             Shape {
-                visible: root.isFlexChevron
+                width: 24
+                height: 24
+                preferredRendererType: Shape.CurveRenderer
+
+                ShapePath {
+                    strokeColor: root.color
+                    fillColor: "transparent"
+                    strokeWidth: root.sw
+                    capStyle: ShapePath.RoundCap
+
+                    PathAngleArc {
+                        centerX: 12
+                        centerY: 12
+                        radiusX: 8
+                        radiusY: 8
+                        startAngle: -52 - 38 * root.awakeArcP
+                        sweepAngle: 284 + 76 * root.awakeArcP
+                        moveToStart: true
+                    }
+                }
+            }
+
+            Rectangle {
+                readonly property real stemW: Math.max(1.5, root.sw + (6.8 - root.sw) * root.awakeWP)
+                readonly property real stemH: Math.max(1.5, (8.0 + root.sw) + (6.8 - (8.0 + root.sw)) * root.awakeHP)
+                x: 12 - stemW / 2
+                y: root.awakeCy - stemH / 2 + root.partY
+                width: stemW
+                height: stemH
+                radius: Math.min(stemW, stemH) / 2
+                antialiasing: true
+                color: Qt.rgba(
+                    root.color.r + (Theme.colPeach.r - root.color.r) * root.awakeGlowP,
+                    root.color.g + (Theme.colPeach.g - root.color.g) * root.awakeGlowP,
+                    root.color.b + (Theme.colPeach.b - root.color.b) * root.awakeGlowP,
+                    root.color.a + (Theme.colPeach.a - root.color.a) * root.awakeGlowP
+                )
+            }
+        }
+    }
+
+    Component {
+        id: refreshComp
+
+        Item {
+            id: refreshItem
+            width: 24
+            height: 24
+            readonly property real t2: Math.max(0, Math.min(1, root.refreshP))
+
+            Shape {
+                width: 24
+                height: 24
+                preferredRendererType: Shape.CurveRenderer
+                transform: Translate {
+                    x: root.refreshKick
+                }
+
+                ShapePath {
+                    strokeColor: root.color
+                    fillColor: "transparent"
+                    strokeWidth: root.sw
+                    capStyle: ShapePath.RoundCap
+                    joinStyle: ShapePath.RoundJoin
+
+                    PathSvg {
+                        path: "M13 5L18.5 5A2.5 2.5 0 0 1 21 7.5L21 16.5A2.5 2.5 0 0 1 18.5 19L13 19A2.5 2.5 0 0 1 10.5 16.5L10.5 7.5A2.5 2.5 0 0 1 13 5Z"
+                    }
+                }
+            }
+
+            Shape {
+                width: 24
+                height: 24
+                opacity: 0.74
+                preferredRendererType: Shape.CurveRenderer
+                transform: Translate {
+                    x: root.refreshKick * 0.45
+                }
+
+                ShapePath {
+                    strokeColor: root.color
+                    fillColor: "transparent"
+                    strokeWidth: root.sw
+                    capStyle: ShapePath.RoundCap
+                    startX: 7
+                    startY: 7.2
+                    PathLine { x: 7; y: 16.8 }
+                }
+            }
+
+            Shape {
+                visible: refreshItem.t2 > 0.01
+                width: 24
+                height: 24
+                opacity: 0.46 * refreshItem.t2
+                preferredRendererType: Shape.CurveRenderer
+                transform: Translate {
+                    x: 6.2 - 2.7 * refreshItem.t2
+                }
+
+                ShapePath {
+                    strokeColor: root.color
+                    fillColor: "transparent"
+                    strokeWidth: root.sw
+                    capStyle: ShapePath.RoundCap
+                    startX: 0
+                    startY: 9.4
+                    PathLine { x: 0; y: 14.6 }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: scaleComp
+
+        Item {
+            id: scaleItem
+            width: 24
+            height: 24
+            readonly property real tipD: 6.4 + root.scaleP * 3.8
+            readonly property real tailD: 1.8 + root.scaleP * 0.7
+            readonly property real d45: 0.70710678
+            readonly property real tx1: 12 + tipD * d45
+            readonly property real ty1: 12 - tipD * d45
+            readonly property real sx1: 12 + tailD * d45
+            readonly property real sy1: 12 - tailD * d45
+            readonly property real tx2: 12 - tipD * d45
+            readonly property real ty2: 12 + tipD * d45
+            readonly property real sx2: 12 - tailD * d45
+            readonly property real sy2: 12 + tailD * d45
+
+            Shape {
                 width: 24
                 height: 24
                 preferredRendererType: Shape.CurveRenderer
@@ -507,285 +716,137 @@ Item {
                     strokeWidth: root.sw
                     capStyle: ShapePath.RoundCap
                     joinStyle: ShapePath.RoundJoin
-                    startX: 6
-                    startY: 9 + 6 * root.flexP
-                    PathLine { x: 12; y: 15 - 6 * root.flexP }
-                    PathLine { x: 18; y: 9 + 6 * root.flexP }
-                }
-            }
-
-            Item {
-                visible: root.isPower
-                width: 24
-                height: 24
-                transform: Translate {
-                    y: root.awakeRingY
+                    startX: scaleItem.sx1
+                    startY: scaleItem.sy1
+                    PathLine { x: scaleItem.tx1; y: scaleItem.ty1 }
                 }
 
-                Shape {
-                    width: 24
-                    height: 24
-                    preferredRendererType: Shape.CurveRenderer
-
-                    ShapePath {
-                        strokeColor: root.color
-                        fillColor: "transparent"
-                        strokeWidth: root.sw
-                        capStyle: ShapePath.RoundCap
-
-                        PathAngleArc {
-                            centerX: 12
-                            centerY: 12
-                            radiusX: 8
-                            radiusY: 8
-                            startAngle: -52 - 38 * root.awakeArcP
-                            sweepAngle: 284 + 76 * root.awakeArcP
-                            moveToStart: true
-                        }
-                    }
+                ShapePath {
+                    strokeColor: root.color
+                    fillColor: "transparent"
+                    strokeWidth: root.sw
+                    capStyle: ShapePath.RoundCap
+                    joinStyle: ShapePath.RoundJoin
+                    startX: scaleItem.tx1 - 0.500
+                    startY: scaleItem.ty1 + 4.069
+                    PathLine { x: scaleItem.tx1; y: scaleItem.ty1 }
+                    PathLine { x: scaleItem.tx1 - 4.069; y: scaleItem.ty1 + 0.500 }
                 }
 
-                Rectangle {
-                    readonly property real stemW: Math.max(1.5, root.sw + (6.8 - root.sw) * root.awakeWP)
-                    readonly property real stemH: Math.max(1.5, (8.0 + root.sw) + (6.8 - (8.0 + root.sw)) * root.awakeHP)
-                    x: 12 - stemW / 2
-                    y: root.awakeCy - stemH / 2 + root.partY
-                    width: stemW
-                    height: stemH
-                    radius: Math.min(stemW, stemH) / 2
-                    antialiasing: true
-                    color: Qt.rgba(
-                        root.color.r + (Theme.colPeach.r - root.color.r) * root.awakeGlowP,
-                        root.color.g + (Theme.colPeach.g - root.color.g) * root.awakeGlowP,
-                        root.color.b + (Theme.colPeach.b - root.color.b) * root.awakeGlowP,
-                        root.color.a + (Theme.colPeach.a - root.color.a) * root.awakeGlowP
-                    )
-                }
-            }
-
-            Item {
-                id: refreshItem
-                visible: root.isRefresh
-                width: 24
-                height: 24
-                readonly property real t2: Math.max(0, Math.min(1, root.refreshP))
-
-                Shape {
-                    width: 24
-                    height: 24
-                    preferredRendererType: Shape.CurveRenderer
-                    transform: Translate {
-                        x: root.refreshKick
-                    }
-
-                    ShapePath {
-                        strokeColor: root.color
-                        fillColor: "transparent"
-                        strokeWidth: root.sw
-                        capStyle: ShapePath.RoundCap
-                        joinStyle: ShapePath.RoundJoin
-
-                        PathSvg {
-                            path: "M13 5L18.5 5A2.5 2.5 0 0 1 21 7.5L21 16.5A2.5 2.5 0 0 1 18.5 19L13 19A2.5 2.5 0 0 1 10.5 16.5L10.5 7.5A2.5 2.5 0 0 1 13 5Z"
-                        }
-                    }
+                ShapePath {
+                    strokeColor: root.color
+                    fillColor: "transparent"
+                    strokeWidth: root.sw
+                    capStyle: ShapePath.RoundCap
+                    joinStyle: ShapePath.RoundJoin
+                    startX: scaleItem.sx2
+                    startY: scaleItem.sy2
+                    PathLine { x: scaleItem.tx2; y: scaleItem.ty2 }
                 }
 
-                Shape {
-                    width: 24
-                    height: 24
-                    opacity: 0.74
-                    preferredRendererType: Shape.CurveRenderer
-                    transform: Translate {
-                        x: root.refreshKick * 0.45
-                    }
-
-                    ShapePath {
-                        strokeColor: root.color
-                        fillColor: "transparent"
-                        strokeWidth: root.sw
-                        capStyle: ShapePath.RoundCap
-                        startX: 7
-                        startY: 7.2
-                        PathLine { x: 7; y: 16.8 }
-                    }
-                }
-
-                Shape {
-                    visible: refreshItem.t2 > 0.01
-                    width: 24
-                    height: 24
-                    opacity: 0.46 * refreshItem.t2
-                    preferredRendererType: Shape.CurveRenderer
-                    transform: Translate {
-                        x: 6.2 - 2.7 * refreshItem.t2
-                    }
-
-                    ShapePath {
-                        strokeColor: root.color
-                        fillColor: "transparent"
-                        strokeWidth: root.sw
-                        capStyle: ShapePath.RoundCap
-                        startX: 0
-                        startY: 9.4
-                        PathLine { x: 0; y: 14.6 }
-                    }
-                }
-            }
-
-            Item {
-                id: scaleItem
-                visible: root.isScale
-                width: 24
-                height: 24
-                readonly property real tipD: 6.4 + root.scaleP * 3.8
-                readonly property real tailD: 1.8 + root.scaleP * 0.7
-                readonly property real d45: 0.70710678
-                readonly property real tx1: 12 + tipD * d45
-                readonly property real ty1: 12 - tipD * d45
-                readonly property real sx1: 12 + tailD * d45
-                readonly property real sy1: 12 - tailD * d45
-                readonly property real tx2: 12 - tipD * d45
-                readonly property real ty2: 12 + tipD * d45
-                readonly property real sx2: 12 - tailD * d45
-                readonly property real sy2: 12 + tailD * d45
-
-                Shape {
-                    width: 24
-                    height: 24
-                    preferredRendererType: Shape.CurveRenderer
-
-                    ShapePath {
-                        strokeColor: root.color
-                        fillColor: "transparent"
-                        strokeWidth: root.sw
-                        capStyle: ShapePath.RoundCap
-                        joinStyle: ShapePath.RoundJoin
-                        startX: scaleItem.sx1
-                        startY: scaleItem.sy1
-                        PathLine { x: scaleItem.tx1; y: scaleItem.ty1 }
-                    }
-
-                    ShapePath {
-                        strokeColor: root.color
-                        fillColor: "transparent"
-                        strokeWidth: root.sw
-                        capStyle: ShapePath.RoundCap
-                        joinStyle: ShapePath.RoundJoin
-                        startX: scaleItem.tx1 - 0.500
-                        startY: scaleItem.ty1 + 4.069
-                        PathLine { x: scaleItem.tx1; y: scaleItem.ty1 }
-                        PathLine { x: scaleItem.tx1 - 4.069; y: scaleItem.ty1 + 0.500 }
-                    }
-
-                    ShapePath {
-                        strokeColor: root.color
-                        fillColor: "transparent"
-                        strokeWidth: root.sw
-                        capStyle: ShapePath.RoundCap
-                        joinStyle: ShapePath.RoundJoin
-                        startX: scaleItem.sx2
-                        startY: scaleItem.sy2
-                        PathLine { x: scaleItem.tx2; y: scaleItem.ty2 }
-                    }
-
-                    ShapePath {
-                        strokeColor: root.color
-                        fillColor: "transparent"
-                        strokeWidth: root.sw
-                        capStyle: ShapePath.RoundCap
-                        joinStyle: ShapePath.RoundJoin
-                        startX: scaleItem.tx2 + 0.500
-                        startY: scaleItem.ty2 - 4.069
-                        PathLine { x: scaleItem.tx2; y: scaleItem.ty2 }
-                        PathLine { x: scaleItem.tx2 + 4.069; y: scaleItem.ty2 - 0.500 }
-                    }
-                }
-            }
-
-            Item {
-                id: powerModeItem
-                visible: root.isPowerMode
-                width: 24
-                height: 24
-                readonly property real deg: -54 + root.powerModeP * 108
-                readonly property real rad: (deg - 90) * Math.PI / 180
-                readonly property real prog: Math.max(0, Math.min(1, (deg + 54) / 108))
-
-                Shape {
-                    width: 24
-                    height: 24
-                    opacity: 0.28
-                    preferredRendererType: Shape.CurveRenderer
-
-                    ShapePath {
-                        strokeColor: root.color
-                        fillColor: "transparent"
-                        strokeWidth: root.sw
-                        capStyle: ShapePath.RoundCap
-
-                        PathAngleArc {
-                            centerX: 12
-                            centerY: 13.8
-                            radiusX: 8.2
-                            radiusY: 8.2
-                            startAngle: 148
-                            sweepAngle: 244
-                            moveToStart: true
-                        }
-                    }
-                }
-
-                Shape {
-                    width: 24
-                    height: 24
-                    preferredRendererType: Shape.CurveRenderer
-
-                    ShapePath {
-                        strokeColor: root.color
-                        fillColor: "transparent"
-                        strokeWidth: root.sw
-                        capStyle: ShapePath.RoundCap
-
-                        PathAngleArc {
-                            centerX: 12
-                            centerY: 13.8
-                            radiusX: 8.2
-                            radiusY: 8.2
-                            startAngle: 148
-                            sweepAngle: (0.2 + 0.8 * powerModeItem.prog) * 244
-                            moveToStart: true
-                        }
-                    }
-
-                    ShapePath {
-                        strokeColor: root.color
-                        fillColor: "transparent"
-                        strokeWidth: root.sw
-                        capStyle: ShapePath.RoundCap
-                        startX: 12
-                        startY: 13.8
-                        PathLine {
-                            x: 12 + 5.7 * Math.cos(powerModeItem.rad)
-                            y: 13.8 + 5.7 * Math.sin(powerModeItem.rad)
-                        }
-                    }
-                }
-
-                Rectangle {
-                    x: 12 - 1.75
-                    y: 13.8 - 1.75
-                    width: 3.5
-                    height: 3.5
-                    radius: 1.75
-                    color: root.color
-                    antialiasing: true
+                ShapePath {
+                    strokeColor: root.color
+                    fillColor: "transparent"
+                    strokeWidth: root.sw
+                    capStyle: ShapePath.RoundCap
+                    joinStyle: ShapePath.RoundJoin
+                    startX: scaleItem.tx2 + 0.500
+                    startY: scaleItem.ty2 - 4.069
+                    PathLine { x: scaleItem.tx2; y: scaleItem.ty2 }
+                    PathLine { x: scaleItem.tx2 + 4.069; y: scaleItem.ty2 - 0.500 }
                 }
             }
         }
+    }
+
+    Component {
+        id: powerModeComp
+
+        Item {
+            id: powerModeItem
+            width: 24
+            height: 24
+            readonly property real deg: -54 + root.powerModeP * 108
+            readonly property real rad: (deg - 90) * Math.PI / 180
+            readonly property real prog: Math.max(0, Math.min(1, (deg + 54) / 108))
+
+            Shape {
+                width: 24
+                height: 24
+                opacity: 0.28
+                preferredRendererType: Shape.CurveRenderer
+
+                ShapePath {
+                    strokeColor: root.color
+                    fillColor: "transparent"
+                    strokeWidth: root.sw
+                    capStyle: ShapePath.RoundCap
+
+                    PathAngleArc {
+                        centerX: 12
+                        centerY: 13.8
+                        radiusX: 8.2
+                        radiusY: 8.2
+                        startAngle: 148
+                        sweepAngle: 244
+                        moveToStart: true
+                    }
+                }
+            }
+
+            Shape {
+                width: 24
+                height: 24
+                preferredRendererType: Shape.CurveRenderer
+
+                ShapePath {
+                    strokeColor: root.color
+                    fillColor: "transparent"
+                    strokeWidth: root.sw
+                    capStyle: ShapePath.RoundCap
+
+                    PathAngleArc {
+                        centerX: 12
+                        centerY: 13.8
+                        radiusX: 8.2
+                        radiusY: 8.2
+                        startAngle: 148
+                        sweepAngle: (0.2 + 0.8 * powerModeItem.prog) * 244
+                        moveToStart: true
+                    }
+                }
+
+                ShapePath {
+                    strokeColor: root.color
+                    fillColor: "transparent"
+                    strokeWidth: root.sw
+                    capStyle: ShapePath.RoundCap
+                    startX: 12
+                    startY: 13.8
+                    PathLine {
+                        x: 12 + 5.7 * Math.cos(powerModeItem.rad)
+                        y: 13.8 + 5.7 * Math.sin(powerModeItem.rad)
+                    }
+                }
+            }
+
+            Rectangle {
+                x: 12 - 1.75
+                y: 13.8 - 1.75
+                width: 3.5
+                height: 3.5
+                radius: 1.75
+                color: root.color
+                antialiasing: true
+            }
+        }
+    }
+
+    Component {
+        id: slashComp
 
         Shape {
-            visible: root.isSlashable && root.slashP > 0.005
+            visible: root.slashP > 0.005
             width: 24
             height: 24
             preferredRendererType: Shape.CurveRenderer
