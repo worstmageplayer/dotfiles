@@ -21,10 +21,6 @@ CardRow {
         anchors.fill: parent
         radius: Theme.radiusMd
         onClicked: root.clicked()
-        onHoveredChanged: {
-            if (hovered && root.leadingIcon === "external")
-                leadIcon.trigger();
-        }
     }
 
     Item {
@@ -68,6 +64,12 @@ CardRow {
                 ctx.beginPath();
                 ctx.arc(6, 6, 5, 0, Math.PI * 2);
                 ctx.stroke();
+            }
+            Connections {
+                target: Theme
+                function onColHovChanged() {
+                    spinner.requestPaint();
+                }
             }
             RotationAnimator on rotation {
                 from: 0
@@ -118,7 +120,7 @@ CardRow {
 
         Row {
             id: rightExtra
-            visible: children.length > 0
+            visible: childrenRect.width > 0
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
         }

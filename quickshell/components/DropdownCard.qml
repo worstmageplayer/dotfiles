@@ -224,6 +224,10 @@ PanelWindow {
 
     function reverseShove() {
         const p = clamp01((clock - shove.at) / shove.dur);
+        if (activePage) {
+            activePage.animOpacity = 1;
+            activePage.animSlideX = 0;
+        }
         sp.cw.x = shove.w;
         sp.cw.v = 0;
         sp.ch.x = shove.h;
@@ -264,9 +268,11 @@ PanelWindow {
         const p = activeAnchor.mapToItem(null, activeAnchor.width / 2, 0);
         moduleX = p.x;
         cardX = clampedX(p.x, cardW);
-        sp.cx.x = cardX;
         sp.cx.t = cardX;
-        sp.cx.v = 0;
+        if (phase !== "morph") {
+            sp.cx.x = cardX;
+            sp.cx.v = 0;
+        }
         if (phase === "closing" && shove) {
             shove.x = clampedX(moduleX, shove.w);
             stepShove();
@@ -397,11 +403,12 @@ PanelWindow {
     function close() {
         if (!isOpen)
             return;
+        const hadPending = pendingPage !== null;
         pendingPage = null;
         clearExiting();
         isOpen = false;
         grab.active = false;
-        if (activePage)
+        if (activePage && !hadPending)
             activePage.cardClosed();
         startShove();
         idle = false;
@@ -425,6 +432,10 @@ PanelWindow {
         if (p >= 1) {
             shove = null;
             blend = 0;
+            if (activePage) {
+                activePage.animOpacity = 1;
+                activePage.animSlideX = 0;
+            }
             if (pendingPage) {
                 const next = pendingPage;
                 pendingPage = null;
@@ -538,7 +549,6 @@ PanelWindow {
                 && Math.abs(sp.cw.x - sp.cw.t) < 1 && Math.abs(sp.ch.x - sp.ch.t) < 1
                 && Math.abs(sp.cy.x - sp.cy.t) < 1 && Math.abs(sp.cx.x - sp.cx.t) < 1) {
             phase = "open";
-            usePreset("settle");
         }
         const settled = Object.values(sp).every(s => Math.abs(s.x - s.t) < 0.05 && Math.abs(s.v) < 0.05);
         const revealDone = revealed || (rowsReady >= 0 && clock - rowsReady > 0.04 + revealFade + cardH * revealPerPx);

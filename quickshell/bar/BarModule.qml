@@ -37,8 +37,11 @@ Item {
         hoverEnabled: mod.clickable
         cursorShape: mod.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
         onContainsMouseChanged: {
-            if (modArea.containsMouse && mod.cardHost && mod.page && mod.cardHost.isOpen && mod.cardHost.activePage !== mod.page)
-                mod.cardHost.open(mod.page);
+            if (modArea.containsMouse && mod.cardHost && mod.page && mod.cardHost.isOpen) {
+                const target = mod.cardHost.pendingPage || mod.cardHost.activePage;
+                if (target !== mod.page)
+                    mod.cardHost.open(mod.page);
+            }
         }
         onClicked: {
             if (mod.cardHost && mod.page)

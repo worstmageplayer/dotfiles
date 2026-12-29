@@ -10,6 +10,7 @@ Item {
     property real strokeWidth: Theme.iconBarStroke
     property bool connected: false
     property bool connecting: false
+    property bool centerWhenDisconnected: false
     property string country: ""
     readonly property bool showCode: connected && country.length > 0
 
@@ -18,7 +19,7 @@ Item {
 
     Icon {
         id: shieldIcon
-        x: 0
+        x: (!root.showCode && root.centerWhenDisconnected) ? (root.width - root.size) / 2 : 0
         y: 0
         name: "vpn"
         size: root.size
@@ -29,7 +30,7 @@ Item {
         off: !root.connected && !root.connecting
 
         SequentialAnimation on opacity {
-            running: root.connecting
+            running: root.connecting && root.visible
             loops: Animation.Infinite
             alwaysRunToEnd: false
             NumberAnimation {

@@ -138,10 +138,10 @@ Item {
     }
 
     readonly property var volOnParts: isVolume ? G.build("volume", { sw: sw, level: level, off: false }) : []
-    readonly property var volOffParts: isVolume ? G.build("volume", { sw: sw, level: level, off: true }) : []
+    readonly property var volOffParts: isVolume ? G.build("volume", { sw: sw, level: 0, off: true }) : []
     readonly property var volWaves: volOnParts.length > 1 ? volOnParts.slice(1) : []
     readonly property var volCross: volOffParts.length > 1 ? volOffParts.slice(1) : []
-    readonly property var batBoltParts: isBattery ? G.build("battery", { sw: sw, level: batLevel, charging: true, low: false }).slice(-2) : []
+    readonly property var batBoltParts: isBattery ? G.build("battery", { sw: sw, level: 0, charging: true, low: false }).slice(-2) : []
     readonly property var btDots: isBluetooth ? G.build("bluetooth", { sw: sw, off: false, connected: true }).slice(1) : []
 
     readonly property var baseParts: {
@@ -627,7 +627,7 @@ Item {
                 height: 24
                 preferredRendererType: Shape.CurveRenderer
                 transform: Translate {
-                    x: root.refreshKick
+                    x: root.refreshKick - 1.5 * (1 - refreshItem.t2)
                 }
 
                 ShapePath {
@@ -649,7 +649,7 @@ Item {
                 opacity: 0.74
                 preferredRendererType: Shape.CurveRenderer
                 transform: Translate {
-                    x: root.refreshKick * 0.45
+                    x: root.refreshKick * 0.45 - 1.5 * (1 - refreshItem.t2)
                 }
 
                 ShapePath {
@@ -670,7 +670,7 @@ Item {
                 opacity: 0.46 * refreshItem.t2
                 preferredRendererType: Shape.CurveRenderer
                 transform: Translate {
-                    x: 6.2 - 2.7 * refreshItem.t2
+                    x: 6.2 - 2.7 * root.refreshP - 1.5 * (1 - refreshItem.t2)
                 }
 
                 ShapePath {
@@ -811,7 +811,7 @@ Item {
                         radiusX: 8.2
                         radiusY: 8.2
                         startAngle: 148
-                        sweepAngle: (0.2 + 0.8 * powerModeItem.prog) * 244
+                        sweepAngle: Math.max(0, Math.min(244, 122 + powerModeItem.deg))
                         moveToStart: true
                     }
                 }

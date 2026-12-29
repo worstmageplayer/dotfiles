@@ -16,6 +16,8 @@ CardPage {
     }
 
     onCardClosed: {
+        outSec.listOpen = false;
+        inSec.listOpen = false;
         eqSec.presetsOpen = false;
         eqSec.saveOpen = false;
     }
@@ -69,6 +71,15 @@ CardPage {
         property bool saveOpen: false
         property int activeBand: -1
 
+        onSaveOpenChanged: {
+            if (!saveOpen && presetInput.activeFocus)
+                root.focusCard();
+        }
+        onEqOpenChanged: {
+            if (!eqOpen && presetInput.activeFocus)
+                root.focusCard();
+        }
+
         function formatDb(v) {
             const rounded = Math.round(v * 2) / 2;
             const sign = rounded > 0 ? "+" : "";
@@ -86,22 +97,25 @@ CardPage {
         CardIconRow {
             twoLine: true
             icon: "equalizer"
-            iconInteractive: true
-            iconOff: !EqService.enabled
+            iconInteractive: EqService.available
+            iconOff: !EqService.available || !EqService.enabled
             label: EqService.activePreset
             value: {
-                if (!EqService.available)
-                    return "unavailable";
-                if (!EqService.enabled)
+                if (!EqService.available || !EqService.enabled)
                     return "";
                 return EqService.preampDb < -0.05 ? eqSec.formatDb(EqService.preampDb) : "";
             }
             valueMuted: !EqService.available
             subtitle: EqService.available ? EqService.activeDeviceLabel : "EQ module not loaded"
-            pickable: true
+            pickable: EqService.available
             expanded: eqSec.eqOpen
-            onIconClicked: EqService.toggleEnabled()
+            onIconClicked: {
+                if (EqService.available)
+                    EqService.toggleEnabled();
+            }
             onLabelClicked: {
+                if (!EqService.available)
+                    return;
                 eqSec.eqOpen = !eqSec.eqOpen;
                 if (!eqSec.eqOpen) {
                     eqSec.presetsOpen = false;
@@ -152,9 +166,7 @@ CardPage {
                                     text: {
                                         if (eqSec.activeBand >= 0)
                                             return eqSec.formatDb(EqService.gains[eqSec.activeBand]);
-                                        if (!EqService.enabled)
-                                            return "";
-                                        return EqService.preampDb < -0.05 ? "Preamp " + eqSec.formatDb(EqService.preampDb) : "±12 dB";
+                                        return EqService.enabled ? "±12 dB" : "";
                                     }
                                     color: eqSec.activeBand >= 0 ? Theme.colHov : Theme.colMuted
                                     font.pixelSize: 10
@@ -407,28 +419,28 @@ CardPage {
             CardList {
                 id: presetList
                 y: 6
-                indent: 0
 
                 Repeater {
                     model: EqService.allPresets
 
                     CardListRow {
+                        id: presetRow
                         required property var modelData
-                        label: modelData.name
-                        active: EqService.activePreset === modelData.name
+                        label: presetRow.modelData.name
+                        active: EqService.activePreset === presetRow.modelData.name
                         onClicked: {
-                            EqService.applyPreset(modelData.name);
+                            EqService.applyPreset(presetRow.modelData.name);
                             eqSec.presetsOpen = false;
                         }
 
                         HoverSurface {
                             id: delBtn
-                            visible: modelData.custom
+                            visible: presetRow.modelData.custom
                             width: 20
                             height: 20
                             radius: Theme.radiusSm
                             hoverFill: Theme.colRedBg
-                            onClicked: EqService.deleteCustomPreset(modelData.name)
+                            onClicked: EqService.deleteCustomPreset(presetRow.modelData.name)
 
                             Icon {
                                 anchors.centerIn: parent
@@ -533,7 +545,7 @@ CardPage {
                 height: 2
                 radius: height / 2
                 color: Theme.colRed
-                rotation: -45
+                rotation: 45
                 antialiasing: true
             }
         }

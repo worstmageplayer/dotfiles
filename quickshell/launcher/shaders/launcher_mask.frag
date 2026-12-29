@@ -37,7 +37,7 @@ float sdSB(vec2 p, vec2 halfSize, float r, float power) {
     float rr = min(r, min(halfSize.x, halfSize.y));
     vec2 q = abs(p) - halfSize + vec2(rr);
     if (rr <= 0.5)
-        return length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0);
+        return length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - rr;
     vec2 c = max(q, vec2(0.0));
     float pwr = max(power, 1.0);
     float corner = (c.x > 0.0 || c.y > 0.0) ? pow(pow(c.x, pwr) + pow(c.y, pwr), 1.0 / pwr) : 0.0;
@@ -90,38 +90,40 @@ float dFall(vec2 p, int i) {
 
 void main() {
     vec2 p = qt_TexCoord0 * area;
-    float aa = 0.75;
 
     float dMain = pillOn > 0.5 ? dPill(p) : 1e9;
     if (cardOn > 0.5) {
-        float k = blend * smoothstep(pill.y - pill.w * 0.25, pill.y + pill.w * 0.5, p.y);
+        float pw = max(pill.w, 1.0);
+        float k = blend * smoothstep(pill.y - pw * 0.25, pill.y + pw * 0.5, p.y);
         dMain = smin(dMain, dCard(p), k);
     }
-    float dF = 1e9;
-    float fade = 1.0;
+
+    float aaMain = clamp(0.5 * fwidth(dMain), 0.25, 0.75);
+    float bodyMain = 1.0 - smoothstep(-aaMain, aaMain, dMain);
+    float aMain = bodyMain * bodyLevel;
+
+    float aFall = 0.0;
     int n = int(fallN + 0.5);
     for (int i = 0; i < 8; i++) {
         if (i >= n)
             break;
         float di = dFall(p, i);
-        if (di < dF) {
-            dF = di;
-            fade = fallFade(i);
-        }
+        float aai = clamp(0.5 * fwidth(di), 0.25, 0.75);
+        float bi = 1.0 - smoothstep(-aai, aai, di);
+        aFall = max(aFall, bi * bodyLevel * fallFade(i));
     }
-    float d = min(dMain, dF);
 
-    float body = 1.0 - smoothstep(-aa, aa, d);
-    if (body <= 0.0) {
+    float a = max(aMain, aFall);
+    if (a <= 0.0) {
         fragColor = vec4(0.0);
         return;
     }
 
-    float a = body * bodyLevel * (dF < dMain ? fade : 1.0);
-    if (selOn > 0.001 && cardOn > 0.5) {
+    if (selOn > 0.001 && cardOn > 0.5 && bodyMain > 0.0) {
         float ds = max(sdSB(p - sel.xy, max(sel.zw * 0.5, vec2(0.5)), 1e5, shape.w), dCard(p) + 3.0);
-        float sa = (1.0 - smoothstep(-aa, aa, ds)) * selOn;
-        a = mix(a, selLevel, sa * body);
+        float aas = clamp(0.5 * fwidth(ds), 0.25, 0.75);
+        float sa = (1.0 - smoothstep(-aas, aas, ds)) * selOn;
+        a = max(a, mix(aMain, selLevel, sa * bodyMain));
     }
 
     fragColor = vec4(tint.rgb * a, a) * qt_Opacity;

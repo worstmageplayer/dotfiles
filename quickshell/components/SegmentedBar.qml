@@ -22,12 +22,19 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: 3
         readonly property int count: Math.max(1, seg.labels.length)
-        readonly property real btnW: (width - (count - 1) * 4) / count
+        readonly property real btnW: Math.max(0, (width - (count - 1) * 4) / count)
         readonly property real btnRadius: Theme.radiusLg - anchors.margins
-        property int pillIdx: seg.activeIndex >= 0 ? seg.activeIndex : 0
+        property int pillIdx: 0
         property bool slidePill: false
-        property bool wasActive: seg.activeIndex >= 0
+        property bool wasActive: false
         property int hoveredIndex: -1
+
+        Component.onCompleted: {
+            if (seg.activeIndex >= 0) {
+                pillIdx = seg.activeIndex;
+                wasActive = true;
+            }
+        }
 
         Connections {
             target: seg

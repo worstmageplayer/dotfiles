@@ -130,10 +130,10 @@ Item {
         enabled: root.interactive
         hoverEnabled: root.interactive
         cursorShape: root.interactive ? Qt.SizeHorCursor : Qt.ArrowCursor
-        onPressed: mouse => root.moved(Math.max(0, Math.min(1, mouse.x / width)))
+        onPressed: mouse => root.moved(width > 0 ? Math.max(0, Math.min(1, mouse.x / width)) : 0)
         onPositionChanged: mouse => {
-            if (pressed)
-                root.moved(Math.max(0, Math.min(1, mouse.x / width)));
+            if (area.pressed)
+                root.moved(width > 0 ? Math.max(0, Math.min(1, mouse.x / width)) : 0);
         }
         onStepped: steps => root.wheeled(steps)
     }

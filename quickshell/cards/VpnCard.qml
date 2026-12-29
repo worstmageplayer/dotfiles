@@ -28,7 +28,8 @@ CardPage {
                 anchors.centerIn: parent
                 size: Theme.iconRowSize
                 strokeWidth: Theme.iconRowStroke
-                fgColor: vpnHero.tileInk
+                centerWhenDisconnected: true
+                fgColor: (!VpnService.connected && !VpnService.busy) ? Theme.colRed : vpnHero.tileInk
                 cutColor: vpnHero.tileBackdrop
                 connected: VpnService.connected
                 connecting: VpnService.busy

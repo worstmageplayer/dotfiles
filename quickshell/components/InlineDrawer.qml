@@ -16,6 +16,7 @@ Item {
     width: parent ? parent.width : 0
     height: contentHeight * openP
     clip: true
+    enabled: root.open
     visible: open || openP > 0.005
     opacity: open ? 1 : 0
 

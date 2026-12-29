@@ -117,7 +117,7 @@ function build(name, o) {
     }
     case 'battery': {
       const tone = o.low && !o.charging ? 'red' : 'main';
-      const x0 = 3, x1 = 21, y0 = 6, y1 = 18, r = 3.25;
+      const x0 = 2, x1 = 19.75, y0 = 6, y1 = 18, r = 3.25;
       S(rrect(x0, y0, x1, y1, r), tone);
       const nx = x1 + sw * 0.9;
       S(poly([[nx, 10.25], [nx, 13.75]]), tone);

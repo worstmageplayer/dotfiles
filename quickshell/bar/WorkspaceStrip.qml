@@ -12,7 +12,13 @@ RowLayout {
 
     Item {
         id: specialBar
-        property bool isActive: Hyprland.focusedMonitor?.lastIpcObject?.specialWorkspace?.name === "special:magic"
+        property var specialByMon: ({})
+        readonly property string focusedMonName: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
+        readonly property bool isActive: {
+            if (focusedMonName && Object.prototype.hasOwnProperty.call(specialByMon, focusedMonName))
+                return specialByMon[focusedMonName];
+            return Hyprland.focusedMonitor?.lastIpcObject?.specialWorkspace?.name === "special:magic";
+        }
         readonly property color dotColor: specialArea.containsMouse ? Theme.colHov : Theme.colFg
         implicitWidth: 24
         Layout.fillHeight: true
@@ -20,10 +26,23 @@ RowLayout {
         Connections {
             target: Hyprland
             function onRawEvent(event) {
-                if (event.name === "activespecial")
-                    specialBar.isActive = event.data.split(",")[0] === "special:magic";
-                else if (event.name === "activespecialv2")
-                    specialBar.isActive = event.data.split(",")[1] === "special:magic";
+                if (event.name === "activespecial") {
+                    const parts = event.data.split(",");
+                    const mon = parts[1] || specialBar.focusedMonName;
+                    if (mon) {
+                        const copy = Object.assign({}, specialBar.specialByMon);
+                        copy[mon] = parts[0] === "special:magic";
+                        specialBar.specialByMon = copy;
+                    }
+                } else if (event.name === "activespecialv2") {
+                    const parts = event.data.split(",");
+                    const mon = parts[2] || specialBar.focusedMonName;
+                    if (mon) {
+                        const copy = Object.assign({}, specialBar.specialByMon);
+                        copy[mon] = parts[1] === "special:magic";
+                        specialBar.specialByMon = copy;
+                    }
+                }
             }
         }
 
