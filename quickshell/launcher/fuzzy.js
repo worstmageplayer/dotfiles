@@ -1,8 +1,9 @@
 .pragma library
 
 function score(name, qs) {
-    const n = name.toLowerCase();
-    const ql = qs.toLowerCase();
+    const chars = Array.from(name);
+    const n = Array.from(name.toLowerCase());
+    const ql = Array.from(qs.toLowerCase());
     let pos = [];
     let i = 0;
     for (const ch of ql) {
@@ -21,10 +22,10 @@ function score(name, qs) {
     let s = 0;
     pos.forEach((p, k) => {
         s += 16;
-        const pc = name[p - 1];
+        const pc = chars[p - 1];
         if (p === 0)
             s += 14;
-        else if (" -_.".includes(pc) || (name[p] >= "A" && name[p] <= "Z" && pc >= "a" && pc <= "z"))
+        else if (" -_.".includes(pc) || (chars[p] >= "A" && chars[p] <= "Z" && pc >= "a" && pc <= "z"))
             s += 9;
         if (k && pos[k - 1] === p - 1)
             s += 11;

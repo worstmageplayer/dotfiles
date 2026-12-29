@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import qs
 import "fuzzy.js" as Fuzzy
+import "calc.js" as Calc
 
 Scope {
     id: root
@@ -25,7 +26,9 @@ Scope {
 
     property bool isOpen: false
     property bool shown: false
-    property ShellScreen targetScreen: Quickshell.screens.length ? Quickshell.screens[0] : null
+    property bool idle: true
+    property ShellScreen _pickedScreen: null
+    readonly property ShellScreen targetScreen: (_pickedScreen && Quickshell.screens.indexOf(_pickedScreen) >= 0) ? _pickedScreen : (Quickshell.screens.length ? Quickshell.screens[0] : null)
     readonly property real layerHeight: targetScreen ? targetScreen.height : 1080
 
     property var results: []
@@ -37,6 +40,7 @@ Scope {
     property bool cardOn: false
     property bool cardVis: false
     property bool drip: false
+    property bool closingDripPending: false
     property bool wasConn: false
     property bool wasVis: false
     property var timers: []
@@ -102,7 +106,7 @@ Scope {
     }
 
     FrameAnimation {
-        running: root.shown
+        running: root.shown && !root.idle
         onTriggered: root.step(frameTime)
     }
 
@@ -151,7 +155,21 @@ Scope {
     function search(q) {
         if (!q.trim().length)
             return [];
-        return Fuzzy.search(apps, q, id => frecency.boost(id));
+        const out = [];
+        const calcVal = Calc.evaluate(q);
+        if (calcVal !== null) {
+            const label = "= " + calcVal;
+            const hlPos = [];
+            for (let i = 2; i < label.length; i++)
+                hlPos.push(i);
+            out.push({ kind: "calc", value: calcVal, name: label, pos: hlPos });
+        }
+        if (!q.trim().startsWith("=")) {
+            const matches = Fuzzy.search(apps, q, id => frecency.boost(id));
+            for (let i = 0; i < matches.length; i++)
+                out.push(matches[i]);
+        }
+        return out;
     }
 
     function showCard() {
@@ -203,6 +221,7 @@ Scope {
         sp.scr.t = top;
         sp.st.t = pad + sel * rowH;
         sp.sb.t = pad + (sel + 1) * rowH;
+        idle = false;
     }
 
     function move(delta) {
@@ -239,8 +258,10 @@ Scope {
     }
 
     function setQuery(q) {
+        const prevCalc = results.length > 0 && results[0].kind === "calc";
+        const isMathQuery = prevCalc || q.trim().startsWith("=");
         const r = search(q);
-        if (isOpen && !r.length && q.trim().length && cardOn && cardVis)
+        if (isOpen && !r.length && q.trim().length && cardOn && cardVis && !isMathQuery)
             fall();
         results = r;
         sel = 0;
@@ -249,6 +270,7 @@ Scope {
         sp.scr.x = 0;
         if (!isOpen)
             return;
+        idle = false;
         if (results.length) {
             showCard();
             sp.ch.t = cardH(results.length);
@@ -263,12 +285,17 @@ Scope {
             return;
         const mon = Hyprland.focusedMonitor;
         const match = mon ? Quickshell.screens.find(s => s.name === mon.name) : null;
-        if (match)
-            targetScreen = match;
+        _pickedScreen = match || (Quickshell.screens.length ? Quickshell.screens[0] : null);
+        timers = [];
         isOpen = true;
         results = [];
         sel = 0;
         scrollTop = 0;
+        cardOn = false;
+        cardVis = false;
+        wasConn = false;
+        wasVis = false;
+        closingDripPending = false;
         for (const k in sp)
             sp[k].v = 0;
         sp.pw.x = 0;
@@ -279,11 +306,23 @@ Scope {
         sp.al.t = 1;
         sp.ct.t = 0;
         sp.ct.x = 0;
+        sp.pj.x = 0;
+        sp.pj.t = 0;
+        sp.po.x = 0;
+        sp.po.t = 0;
+        sp.cj.x = 0;
+        sp.cj.t = 0;
+        sp.scr.x = 0;
+        sp.scr.t = 0;
         drip = true;
         after(320, () => {
-            if (isOpen)
+            if (isOpen) {
                 sp.ct.t = 1;
+                idle = false;
+            }
         });
+        idle = false;
+        step(0);
         shown = true;
         opened();
     }
@@ -291,27 +330,30 @@ Scope {
     function close() {
         if (!isOpen)
             return;
+        timers = [];
         isOpen = false;
         sp.ct.t = 0;
         hideCard();
         const d = cardVis ? 190 : 40;
         after(d, () => {
-            if (!isOpen)
-                sp.pw.t = ph;
-        });
-        after(d + 260, () => {
             if (!isOpen) {
-                drip = true;
-                sp.ph.t = 0;
-                sp.al.t = 0;
+                sp.pw.t = ph;
+                closingDripPending = true;
+                idle = false;
             }
         });
+        idle = false;
     }
 
     function launch() {
         const r = results[sel];
         if (!r)
             return;
+        if (r.kind === "calc") {
+            Quickshell.execDetached(["wl-copy", "--", r.value]);
+            close();
+            return;
+        }
         frecency.bump(r.id);
         r.entry.execute();
         close();
@@ -357,6 +399,13 @@ Scope {
         const u = clamp01((sp.cy.x + ph * 0.3) / (ph * 0.8 + gap));
         const g = sp.cy.x - ph / 2;
         const bl = 36 * clamp01(1 - g / gap);
+
+        if (!isOpen && !drip && closingDripPending && sp.pw.x <= sp.ph.x + 2) {
+            closingDripPending = false;
+            drip = true;
+            sp.ph.t = 0;
+            sp.al.t = 0;
+        }
 
         if (drip) {
             sp.pw.x = sp.ph.x;
@@ -431,30 +480,52 @@ Scope {
         reveal = u;
         grow = clamp01((ch - 20) / ((cardH(results.length) - 20) || 1));
 
-        const boxes = [];
-        const rots = [0, 0, 0, 0, 0, 0, 0, 0];
-        const fades = [1, 1, 1, 1, 1, 1, 1, 1];
-        const geo = [];
-        for (let i = 0; i < 8; i++) {
-            const f = fallers[i];
-            if (f) {
-                boxes.push(Qt.vector4d(cx, f.y + f.h / 2, f.w, f.h));
-                rots[i] = f.rot;
-                fades[i] = f.fade;
-                geo.push({ x: cx - f.w / 2, y: f.y, w: f.w, h: f.h, rot: f.rot, listY: f.listY, fade: f.fade });
-            } else {
-                boxes.push(Qt.vector4d(0, 0, 0, 0));
+        if (fallers.length > 0 || fallCount > 0) {
+            const boxes = [];
+            const rots = [0, 0, 0, 0, 0, 0, 0, 0];
+            const fades = [1, 1, 1, 1, 1, 1, 1, 1];
+            const geo = [];
+            for (let i = 0; i < 8; i++) {
+                const f = fallers[i];
+                if (f) {
+                    boxes.push(Qt.vector4d(cx, f.y + f.h / 2, f.w, f.h));
+                    rots[i] = f.rot;
+                    fades[i] = f.fade;
+                    geo.push({ x: cx - f.w / 2, y: f.y, w: f.w, h: f.h, rot: f.rot, listY: f.listY, fade: f.fade });
+                } else {
+                    boxes.push(Qt.vector4d(0, 0, 0, 0));
+                }
+            }
+            fallBoxes = boxes;
+            fallRot0 = Qt.vector4d(rots[0], rots[1], rots[2], rots[3]);
+            fallRot1 = Qt.vector4d(rots[4], rots[5], rots[6], rots[7]);
+            fallFade0 = Qt.vector4d(fades[0], fades[1], fades[2], fades[3]);
+            fallFade1 = Qt.vector4d(fades[4], fades[5], fades[6], fades[7]);
+            fallCount = Math.min(8, fallers.length);
+            fallerGeo = geo;
+        }
+
+        if (!isOpen && sp.al.x < 0.01 && sp.ph.x < 0.5 && !fallers.length && !timers.length) {
+            closingDripPending = false;
+            shown = false;
+            idle = true;
+            return;
+        }
+
+        if (isOpen && !timers.length && !fallers.length && !drip && !closingDripPending) {
+            const staggerDone = !cardOn || (clock - rowsAt > 0.26 + maxRows * 0.024 + 0.22);
+            if (staggerDone) {
+                let settled = true;
+                for (const key in sp) {
+                    const s = sp[key];
+                    if (Math.abs(s.x - s.t) > 0.05 || Math.abs(s.v) > 0.05) {
+                        settled = false;
+                        break;
+                    }
+                }
+                if (settled)
+                    idle = true;
             }
         }
-        fallBoxes = boxes;
-        fallRot0 = Qt.vector4d(rots[0], rots[1], rots[2], rots[3]);
-        fallRot1 = Qt.vector4d(rots[4], rots[5], rots[6], rots[7]);
-        fallFade0 = Qt.vector4d(fades[0], fades[1], fades[2], fades[3]);
-        fallFade1 = Qt.vector4d(fades[4], fades[5], fades[6], fades[7]);
-        fallCount = Math.min(8, fallers.length);
-        fallerGeo = geo;
-
-        if (!isOpen && sp.al.x < 0.01 && sp.ph.x < 0.5 && !fallers.length && !timers.length)
-            shown = false;
     }
 }

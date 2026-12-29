@@ -11,33 +11,64 @@ PanelWindow {
 
     required property var launcher
     readonly property var lc: launcher
+    property real lastMouseX: -1
+    property real lastMouseY: -1
+    property real wheelAccum: 0
 
     screen: lc.targetScreen
-    visible: true
+    visible: lc.shown
     color: "transparent"
     surfaceFormat.opaque: false
-    implicitWidth: lc.shown ? lc.layerWidth : 1
     anchors {
         top: true
         bottom: true
+        left: true
+        right: true
     }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "qs-launcher"
     WlrLayershell.keyboardFocus: lc.isOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    mask: Region {}
+    mask: Region {
+        item: backdropHit
+    }
+
+    Item {
+        id: backdropHit
+        x: 0
+        y: 0
+        width: lc.isOpen ? win.width : 0
+        height: lc.isOpen ? win.height : 0
+    }
 
     Connections {
         target: win.launcher
         function onOpened() {
+            win.lastMouseX = -1;
+            win.lastMouseY = -1;
+            win.wheelAccum = 0;
             input.text = "";
             input.forceActiveFocus();
+            Qt.callLater(() => {
+                if (lc.isOpen)
+                    input.forceActiveFocus();
+            });
         }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        enabled: lc.isOpen
+        acceptedButtons: Qt.AllButtons
+        onPressed: lc.close()
     }
 
     Item {
         id: content
-        anchors.fill: parent
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        width: lc.layerWidth
         visible: lc.shown
 
         Item {
@@ -48,6 +79,13 @@ PanelWindow {
             height: lc.pillGeo.w
             opacity: lc.contentOpacity
             clip: true
+
+            MouseArea {
+                anchors.fill: parent
+                onPressed: {
+                    input.forceActiveFocus();
+                }
+            }
 
             Item {
                 id: searchIcon
@@ -117,6 +155,18 @@ PanelWindow {
                 Keys.onPressed: event => {
                     if (!lc.isOpen)
                         return;
+                    if (event.modifiers & Qt.ControlModifier) {
+                        if (event.key === Qt.Key_J) {
+                            lc.move(1);
+                            event.accepted = true;
+                            return;
+                        }
+                        if (event.key === Qt.Key_K) {
+                            lc.move(-1);
+                            event.accepted = true;
+                            return;
+                        }
+                    }
                     switch (event.key) {
                     case Qt.Key_Down:
                         lc.move(1);
@@ -159,6 +209,62 @@ PanelWindow {
             height: lc.cardGeo.w
             clip: true
 
+            WheelHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: event => {
+                    if (!lc.isOpen || !lc.results.length)
+                        return;
+                    const dy = event.angleDelta.y;
+                    if (dy === 0)
+                        return;
+                    if ((dy > 0 && win.wheelAccum < 0) || (dy < 0 && win.wheelAccum > 0))
+                        win.wheelAccum = 0;
+                    win.wheelAccum += dy;
+                    const steps = Math.trunc(win.wheelAccum / 120);
+                    if (steps !== 0) {
+                        win.wheelAccum -= steps * 120;
+                        lc.move(-steps);
+                    }
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                enabled: lc.isOpen
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                function indexAtY(my) {
+                    return Math.floor((my - (lc.pad - lc.scroll * lc.rowH)) / lc.rowH);
+                }
+                onPressed: {}
+                onPositionChanged: mouse => {
+                    if (!lc.isOpen)
+                        return;
+                    const pt = mapToItem(content, mouse.x, mouse.y);
+                    if (win.lastMouseX < 0) {
+                        win.lastMouseX = pt.x;
+                        win.lastMouseY = pt.y;
+                        return;
+                    }
+                    if (Math.abs(pt.x - win.lastMouseX) > 1 || Math.abs(pt.y - win.lastMouseY) > 1) {
+                        win.lastMouseX = pt.x;
+                        win.lastMouseY = pt.y;
+                        const idx = indexAtY(mouse.y);
+                        if (idx >= 0 && idx < lc.results.length && lc.sel !== idx)
+                            lc.setSel(idx);
+                    }
+                }
+                onClicked: mouse => {
+                    if (!lc.isOpen)
+                        return;
+                    const idx = indexAtY(mouse.y);
+                    if (idx >= 0 && idx < lc.results.length) {
+                        lc.setSel(idx);
+                        lc.launch();
+                    }
+                }
+            }
+
             Column {
                 width: parent.width
                 y: lc.pad - lc.scroll * lc.rowH
@@ -185,8 +291,8 @@ PanelWindow {
                             anchors.rightMargin: 22
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.verticalCenterOffset: (1 - row.ap) * -8
-                            visible: row.near
-                            text: Fuzzy.highlight(row.modelData.name, row.modelData.pos, Theme.colHov)
+                            visible: row.near && row.modelData !== null
+                            text: row.modelData ? Fuzzy.highlight(row.modelData.name, row.modelData.pos, Theme.colHov) : ""
                             textFormat: Text.StyledText
                             elide: Text.ElideRight
                             color: row.index === lc.sel ? Theme.colSelText : Theme.colFg
@@ -223,6 +329,7 @@ PanelWindow {
                         model: faller.rows
 
                         delegate: Item {
+                            id: fRow
                             required property var modelData
                             width: faller.width
                             height: lc.rowH
@@ -233,10 +340,10 @@ PanelWindow {
                                 anchors.leftMargin: 22
                                 anchors.rightMargin: 22
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: modelData.html
+                                text: fRow.modelData ? fRow.modelData.html : ""
                                 textFormat: Text.StyledText
                                 elide: Text.ElideRight
-                                color: modelData.selected ? Theme.colSelText : Theme.colFg
+                                color: fRow.modelData && fRow.modelData.selected ? Theme.colSelText : Theme.colFg
                                 font.pixelSize: Theme.fontSize
                             }
                         }

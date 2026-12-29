@@ -52,7 +52,7 @@ hl.config({
 -------------------
 
 hl.on("hyprland.start", function ()
-  hl.exec_cmd("hyprpaper & quickshell & hypridle")
+  hl.exec_cmd("hyprpaper & quickshell & hypridle & wl-clip-persist --clipboard regular")
   hl.exec_cmd("systemctl --user start hyprpolkitagent")
 end)
 
