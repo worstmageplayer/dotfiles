@@ -6,10 +6,19 @@ local function focusOrSwap(name, cmd)
   local windows = hl.get_windows({})
 
   for _, w in ipairs(windows) do
-    local class = (w.initial_class)
+    local class = w.initial_class
 
     if class:lower() == name then
-      hl.dispatch(hl.dsp.focus({ workspace = w.workspace }))
+      if w.workspace then
+        if w.workspace.special then
+          local activeSpecial = hl.get_active_special_workspace()
+          if not activeSpecial or activeSpecial.name ~= w.workspace.name then
+            hl.dispatch(hl.dsp.workspace.toggle_special(w.workspace.name:gsub("^special:", "")))
+          end
+        else
+          hl.dispatch(hl.dsp.focus({ workspace = w.workspace }))
+        end
+      end
       hl.dispatch(hl.dsp.focus({ window = w }))
       hl.dispatch(hl.dsp.window.bring_to_top())
       return
@@ -40,11 +49,14 @@ hl.bind(mainMod .. " + W", function ()
   if mon then
     local scale = (mon.scale and mon.scale > 0) and mon.scale or 1
     local res = mon.reserved or {}
-    local usableW = (mon.width / scale) - (res[1] or 0) - (res[3] or 0)
-    local usableH = (mon.height / scale) - (res[2] or 0) - (res[4] or 0)
+    local rotated = ((mon.transform or 0) % 2) == 1
+    local rawW = rotated and mon.height or mon.width
+    local rawH = rotated and mon.width or mon.height
+    local usableW = (rawW / scale) - (res[1] or 0) - (res[3] or 0)
+    local usableH = (rawH / scale) - (res[2] or 0) - (res[4] or 0)
     rules.size = math.floor(usableW * 0.88) .. " " .. math.floor(usableH * 0.88)
   else
-    rules.size = "88% 88%"
+    rules.size = "(monitor_w*0.88) (monitor_h*0.88)"
   end
 
   hl.dispatch(hl.dsp.exec_cmd(terminal, rules))
@@ -76,12 +88,12 @@ hl.bind(mainMod .. " + SHIFT + K",     hl.dsp.window.swap({ direction = "up" }))
 hl.bind(mainMod .. " + SHIFT + L",     hl.dsp.window.swap({ direction = "right" }))
 
 local function workspaceFocus(i)
-  local currentWorkspace = hl.get_active_workspace().id
-  if currentWorkspace == i then
+  local ws = hl.get_active_workspace()
+  if ws and ws.id == i then
     hl.dispatch(hl.dsp.window.cycle_next())
     hl.dispatch(hl.dsp.window.bring_to_top())
   else
-    hl.dispatch(hl.dsp.focus({ workspace = i}))
+    hl.dispatch(hl.dsp.focus({ workspace = i }))
   end
 end
 -- Switch workspaces with mainMod + [0-9]
@@ -97,7 +109,7 @@ end
 -- Move/resize windows with mainMod + LMB/RMB and dragging
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
-hl.bind(mainMod .. " + mouse:274", hl.dsp.window.float({ action = "toggle" }), { mouse = true })
+hl.bind(mainMod .. " + mouse:274", hl.dsp.window.float({ action = "toggle" }))
 
 -- Laptop multimedia keys for volume and LCD brightness
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })

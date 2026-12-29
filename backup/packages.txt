@@ -15,6 +15,7 @@ cachyos-v3-mirrorlist
 cachyos-v4-mirrorlist
 calf
 chwd
+clang
 cmake
 cowsay
 dkms
@@ -55,7 +56,6 @@ libheif
 libpulse
 libreoffice-still
 librewolf
-libva-intel-driver
 libva-nvidia-driver
 linux
 linux-firmware
@@ -89,6 +89,7 @@ pipewire
 pipewire-alsa
 pipewire-jack
 pipewire-pulse
+playerctl
 prismlauncher
 protonplus
 proton-vpn-cli

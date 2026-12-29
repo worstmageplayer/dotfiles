@@ -1,7 +1,8 @@
+local theme = require("hyprland.theme")
 local PLUGIN_PATH = os.getenv("HOME") .. "/code/HyprlandShader/build/libWMPShader.so"
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd("sh -c 'hyprctl plugin load " .. PLUGIN_PATH .. " && hyprctl reload'")
+    hl.exec_cmd("hyprctl plugin load '" .. PLUGIN_PATH .. "' && hyprctl reload")
 end)
 
 if not hl.plugin.wmp_shader then
@@ -51,7 +52,7 @@ hl.config({
             window_chromatic            = 1.00,
             window_sheen                = 0.30,
             window_dim                  = 0.00,
-            window_tint                 = "#1e1e2e",
+            window_tint                 = theme.window_tint,
             window_tint_alpha           = 0.67,
             window_warp_depth           = 0.80,
             window_filament             = 0.22,

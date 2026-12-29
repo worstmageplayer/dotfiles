@@ -1,4 +1,4 @@
-hl.curve("easeInQuad",     { type = "bezier", points = { {1.11, 0.00}, {0.50, 0.00} } })
+hl.curve("easeInQuad",     { type = "bezier", points = { {0.11, 0.00}, {0.50, 0.00} } })
 hl.curve("easeOutQuad",    { type = "bezier", points = { {0.50, 1.00}, {0.89, 1.00} } })
 hl.curve("easeInCubic",    { type = "bezier", points = { {0.32, 0.00}, {0.67, 0.00} } })
 hl.curve("easeOutCubic",   { type = "bezier", points = { {0.33, 1.00}, {0.68, 1.00} } })

@@ -23,7 +23,7 @@ local theme = require("hyprland.theme")
 -- See https://wiki.hypr.land/Configuring/Basics/Monitors/
 
 local mode  = "3200x2000@165"
-local scale = "1.67"
+local scale = "1.666667"
 local ok, saved = pcall(dofile, os.getenv("HOME") .. "/.local/state/quickshell/display.lua")
 if ok and type(saved) == "table" then
     if type(saved.mode) == "string" and saved.mode ~= "" then mode = saved.mode end
@@ -52,7 +52,10 @@ hl.config({
 -------------------
 
 hl.on("hyprland.start", function ()
-  hl.exec_cmd("hyprpaper & quickshell & hypridle & wl-clip-persist --clipboard regular")
+  hl.exec_cmd("hyprpaper")
+  hl.exec_cmd("quickshell")
+  hl.exec_cmd("hypridle")
+  hl.exec_cmd("wl-clip-persist --clipboard regular --selection-size-limit 52428800")
   hl.exec_cmd("systemctl --user start hyprpolkitagent")
 end)
 
@@ -221,7 +224,12 @@ hl.window_rule({
 
 hl.on("workspace.created", function(ws)
     if ws.id == 2 and ws.is_empty then
-        hl.exec_cmd("zen-browser")
+        for _, w in ipairs(hl.get_windows({})) do
+            if w.initial_class:lower() == "zen" then
+                return
+            end
+        end
+        hl.exec_cmd("zen-browser", { workspace = 2 })
     end
 end)
 
@@ -238,7 +246,7 @@ hl.window_rule({
 hl.window_rule({
   border_size = 0,
   match = {
-    float = 0,
+    float = false,
     workspace = "w[tv1]"
   },
 })

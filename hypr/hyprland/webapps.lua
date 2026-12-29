@@ -21,9 +21,9 @@ local APPS = {
 for _, app in ipairs(APPS) do
     app.class = "webapp-" .. app.id
     local profile = PROFILES .. app.id
-    app.cmd = "mkdir -p " .. profile
-        .. " && librewolf --profile " .. profile
-        .. " --name " .. app.class
+    app.cmd = "mkdir -p '" .. profile
+        .. "' && librewolf --new-instance --profile '" .. profile
+        .. "' --name " .. app.class
         .. " --kiosk '" .. app.url .. "'"
 
     local rule = { name = app.class, match = { initial_class = "^" .. app.class .. "$" } }
