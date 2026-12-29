@@ -13,6 +13,8 @@ Item {
         return hosts;
     }
     readonly property real reveal: {
+        if (!visible)
+            return 1;
         let r = 1;
         for (let i = 0; i < revealHosts.length; i++)
             r *= revealHosts[i].revealOf(root);

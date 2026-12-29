@@ -20,6 +20,12 @@ CardPage {
         pwError = "";
     }
 
+    function bucketSignal(s) {
+        if (s <= 0)
+            return 0;
+        return Math.min(3, Math.ceil(s * 3 - 1e-9)) / 3;
+    }
+
     onCardOpened: {
         clearDrawers();
         openScanTimer.restart();
@@ -122,6 +128,11 @@ CardPage {
                             width: parent.width
                             spacing: 2
 
+                            onShowPwChanged: {
+                                if (!showPw && root.pwSsid.length === 0)
+                                    root.focusCard();
+                            }
+
                             Component.onDestruction: {
                                 if (valid && root.pwSsid === modelData.name) {
                                     root.pwSsid = "";
@@ -153,22 +164,28 @@ CardPage {
                                     }
                                 }
 
-                                Icon {
-                                    visible: netItem.valid && netItem.modelData.known
+                                Loader {
+                                    active: netItem.valid && netItem.modelData.known
+                                    visible: active
                                     anchors.verticalCenter: parent.verticalCenter
-                                    name: "bookmark"
-                                    size: Theme.iconListSize
-                                    strokeWidth: Theme.iconListStroke
-                                    color: netItem.valid && netItem.modelData.connected ? Theme.colSubtle : Theme.colMuted
+                                    sourceComponent: Icon {
+                                        name: "bookmark"
+                                        size: Theme.iconListSize
+                                        strokeWidth: Theme.iconListStroke
+                                        color: netItem.valid && netItem.modelData.connected ? Theme.colSubtle : Theme.colMuted
+                                    }
                                 }
 
-                                Icon {
-                                    visible: netItem.secured
+                                Loader {
+                                    active: netItem.secured
+                                    visible: active
                                     anchors.verticalCenter: parent.verticalCenter
-                                    name: "lock"
-                                    size: Theme.iconListSize
-                                    strokeWidth: Theme.iconListStroke
-                                    color: Theme.colMuted
+                                    sourceComponent: Icon {
+                                        name: "lock"
+                                        size: Theme.iconListSize
+                                        strokeWidth: Theme.iconListStroke
+                                        color: Theme.colMuted
+                                    }
                                 }
 
                                 Icon {
@@ -177,44 +194,50 @@ CardPage {
                                     size: Theme.iconListSize
                                     strokeWidth: Theme.iconListStroke
                                     cutColor: netRow.rowBg
-                                    level: netItem.valid ? netItem.modelData.signalStrength : 0
+                                    level: netItem.valid ? root.bucketSignal(netItem.modelData.signalStrength) : 0
                                     color: netItem.valid && netItem.modelData.connected ? Theme.colSubtle : Theme.colMuted
                                 }
                             }
 
                             InlineDrawer {
+                                id: actDrawer
                                 open: netItem.showActions
-                                contentHeight: actRow.implicitHeight
+                                contentHeight: actLoader.item ? actLoader.item.height : 0
 
-                                CardRow {
-                                    height: actRow.implicitHeight
+                                Loader {
+                                    id: actLoader
+                                    width: parent.width
+                                    active: actDrawer.visible
+                                    sourceComponent: CardRow {
+                                        height: actRow.implicitHeight
 
-                                    Row {
-                                        id: actRow
-                                        leftPadding: Theme.cardListTextX
-                                        topPadding: 2
-                                        bottomPadding: 6
-                                        spacing: 6
+                                        Row {
+                                            id: actRow
+                                            leftPadding: Theme.cardListTextX
+                                            topPadding: 2
+                                            bottomPadding: 6
+                                            spacing: 6
 
-                                        ActionButton {
-                                            visible: netItem.valid && netItem.modelData.connected
-                                            label: "Disconnect"
-                                            onClicked: {
-                                                if (netItem.valid)
-                                                    netItem.modelData.disconnect();
-                                                root.expandedSsid = "";
+                                            ActionButton {
+                                                visible: netItem.valid && netItem.modelData.connected
+                                                label: "Disconnect"
+                                                onClicked: {
+                                                    if (netItem.valid)
+                                                        netItem.modelData.disconnect();
+                                                    root.expandedSsid = "";
+                                                }
                                             }
-                                        }
 
-                                        ActionButton {
-                                            visible: netItem.valid && netItem.modelData.known
-                                            label: "Forget"
-                                            danger: true
-                                            onClicked: {
-                                                if (netItem.valid)
-                                                    netItem.modelData.forget();
-                                                root.expandedSsid = "";
-                                                root.pwError = "";
+                                            ActionButton {
+                                                visible: netItem.valid && netItem.modelData.known
+                                                label: "Forget"
+                                                danger: true
+                                                onClicked: {
+                                                    if (netItem.valid)
+                                                        netItem.modelData.forget();
+                                                    root.expandedSsid = "";
+                                                    root.pwError = "";
+                                                }
                                             }
                                         }
                                     }
@@ -224,99 +247,97 @@ CardPage {
                             InlineDrawer {
                                 id: pwDrawer
                                 open: netItem.showPw
-                                contentHeight: pwCol.implicitHeight
+                                contentHeight: pwLoader.item ? pwLoader.item.height : 0
 
-                                function submitPw() {
-                                    if (!netItem.valid || netItem.busy || pwInput.text.length === 0)
-                                        return;
-                                    root.pwError = "";
-                                    root.pendingWasKnown = false;
-                                    root.pendingNet = netItem.modelData;
-                                    netItem.modelData.connectWithPsk(pwInput.text);
-                                }
+                                Loader {
+                                    id: pwLoader
+                                    width: parent.width
+                                    active: pwDrawer.visible
+                                    sourceComponent: CardRow {
+                                        id: pwCardRow
+                                        height: pwCol.implicitHeight
 
-                                Connections {
-                                    target: netItem
-                                    function onShowPwChanged() {
-                                        if (netItem.showPw) {
-                                            pwInput.text = "";
+                                        function submitPw() {
+                                            if (!netItem.valid || netItem.busy || pwInput.text.length === 0)
+                                                return;
+                                            root.pwError = "";
+                                            root.pendingWasKnown = false;
+                                            root.pendingNet = netItem.modelData;
+                                            netItem.modelData.connectWithPsk(pwInput.text);
+                                        }
+
+                                        Component.onCompleted: {
                                             Qt.callLater(() => {
                                                 if (netItem && pwInput && netItem.showPw)
                                                     pwInput.forceActiveFocus();
                                             });
-                                        } else if (root.pwSsid.length === 0) {
-                                            root.focusCard();
                                         }
-                                    }
-                                }
 
-                                CardRow {
-                                    height: pwCol.implicitHeight
-
-                                    Column {
-                                        id: pwCol
-                                        width: parent.width
-                                        leftPadding: Theme.cardListTextX
-                                        rightPadding: 8
-                                        topPadding: 2
-                                        bottomPadding: 6
-                                        spacing: 6
-
-                                        Row {
-                                            width: parent.width - Theme.cardListTextX - 8
+                                        Column {
+                                            id: pwCol
+                                            width: parent.width
+                                            leftPadding: Theme.cardListTextX
+                                            rightPadding: 8
+                                            topPadding: 2
+                                            bottomPadding: 6
                                             spacing: 6
 
-                                            Rectangle {
-                                                width: Math.max(0, parent.width - connectBtn.width - 6)
-                                                height: Theme.buttonHeight
-                                                radius: Theme.radiusMd
-                                                color: Theme.colCrust
-                                                border.width: 1.5
-                                                border.color: pwInput.activeFocus ? Theme.colHov : Theme.colSurfaceHi
+                                            Row {
+                                                width: parent.width - Theme.cardListTextX - 8
+                                                spacing: 6
 
-                                                TextInput {
-                                                    id: pwInput
-                                                    anchors.fill: parent
-                                                    anchors.leftMargin: 10
-                                                    anchors.rightMargin: 10
-                                                    verticalAlignment: Text.AlignVCenter
-                                                    echoMode: TextInput.Password
-                                                    color: Theme.colFg
-                                                    selectionColor: Theme.colHov
-                                                    selectedTextColor: Theme.colBg
-                                                    clip: true
-                                                    font {
-                                                        family: Theme.fontFamily
-                                                        pixelSize: Theme.textSize
-                                                        weight: Font.Medium
-                                                    }
-                                                    onTextChanged: {
-                                                        if (root.pwError.length > 0 && text.length > 0)
-                                                            root.pwError = "";
-                                                    }
-                                                    Keys.onReturnPressed: pwDrawer.submitPw()
-                                                    Keys.onEnterPressed: pwDrawer.submitPw()
-                                                    Keys.onEscapePressed: {
-                                                        root.pwSsid = "";
-                                                        root.pwError = "";
-                                                    }
+                                                Rectangle {
+                                                    width: Math.max(0, parent.width - connectBtn.width - 6)
+                                                    height: Theme.buttonHeight
+                                                    radius: Theme.radiusMd
+                                                    color: Theme.colCrust
+                                                    border.width: 1.5
+                                                    border.color: pwInput.activeFocus ? Theme.colHov : Theme.colSurfaceHi
 
-                                                    UiText {
+                                                    TextInput {
+                                                        id: pwInput
                                                         anchors.fill: parent
+                                                        anchors.leftMargin: 10
+                                                        anchors.rightMargin: 10
                                                         verticalAlignment: Text.AlignVCenter
-                                                        visible: pwInput.text.length === 0
-                                                        text: "Password"
-                                                        color: Theme.colMuted
-                                                        font.weight: Font.Medium
+                                                        echoMode: TextInput.Password
+                                                        color: Theme.colFg
+                                                        selectionColor: Theme.colHov
+                                                        selectedTextColor: Theme.colBg
+                                                        clip: true
+                                                        font {
+                                                            family: Theme.fontFamily
+                                                            pixelSize: Theme.textSize
+                                                            weight: Font.Medium
+                                                        }
+                                                        onTextChanged: {
+                                                            if (root.pwError.length > 0 && text.length > 0)
+                                                                root.pwError = "";
+                                                        }
+                                                        Keys.onReturnPressed: pwCardRow.submitPw()
+                                                        Keys.onEnterPressed: pwCardRow.submitPw()
+                                                        Keys.onEscapePressed: {
+                                                            root.pwSsid = "";
+                                                            root.pwError = "";
+                                                        }
+
+                                                        UiText {
+                                                            anchors.fill: parent
+                                                            verticalAlignment: Text.AlignVCenter
+                                                            visible: pwInput.text.length === 0
+                                                            text: "Password"
+                                                            color: Theme.colMuted
+                                                            font.weight: Font.Medium
+                                                        }
                                                     }
                                                 }
-                                            }
 
-                                            ActionButton {
-                                                id: connectBtn
-                                                label: "Connect"
-                                                primary: true
-                                                onClicked: pwDrawer.submitPw()
+                                                ActionButton {
+                                                    id: connectBtn
+                                                    label: "Connect"
+                                                    primary: true
+                                                    onClicked: pwCardRow.submitPw()
+                                                }
                                             }
                                         }
                                     }

@@ -49,46 +49,49 @@ CardRow {
             }
         }
 
-        Canvas {
-            id: spinner
-            visible: root.leadingIcon.length === 0 && root.busy
+        Loader {
+            active: root.leadingIcon.length === 0 && root.busy
             anchors.centerIn: parent
-            width: 12
-            height: 12
-            onPaint: {
-                const ctx = getContext("2d");
-                ctx.reset();
-                ctx.strokeStyle = Theme.colHov;
-                ctx.lineWidth = 1.5;
-                ctx.setLineDash([3, 2]);
-                ctx.beginPath();
-                ctx.arc(6, 6, 5, 0, Math.PI * 2);
-                ctx.stroke();
-            }
-            Connections {
-                target: Theme
-                function onColHovChanged() {
-                    spinner.requestPaint();
+            sourceComponent: Canvas {
+                id: spinner
+                width: 12
+                height: 12
+                onPaint: {
+                    const ctx = getContext("2d");
+                    ctx.reset();
+                    ctx.strokeStyle = Theme.colHov;
+                    ctx.lineWidth = 1.5;
+                    ctx.setLineDash([3, 2]);
+                    ctx.beginPath();
+                    ctx.arc(6, 6, 5, 0, Math.PI * 2);
+                    ctx.stroke();
                 }
-            }
-            RotationAnimator on rotation {
-                from: 0
-                to: 360
-                duration: 1200
-                loops: Animation.Infinite
-                running: spinner.visible
+                Connections {
+                    target: Theme
+                    function onColHovChanged() {
+                        spinner.requestPaint();
+                    }
+                }
+                RotationAnimator on rotation {
+                    from: 0
+                    to: 360
+                    duration: 1200
+                    loops: Animation.Infinite
+                    running: spinner.visible
+                }
             }
         }
 
-        Icon {
-            id: leadIcon
-            visible: root.leadingIcon.length > 0
+        Loader {
+            active: root.leadingIcon.length > 0
             anchors.centerIn: parent
-            name: root.leadingIcon
-            size: Theme.iconListSize
-            strokeWidth: Theme.iconListStroke
-            cutColor: root.rowBg
-            color: hover.hovered ? Theme.colFg : Theme.colSubtle
+            sourceComponent: Icon {
+                name: root.leadingIcon
+                size: Theme.iconListSize
+                strokeWidth: Theme.iconListStroke
+                cutColor: root.rowBg
+                color: hover.hovered ? Theme.colFg : Theme.colSubtle
+            }
         }
     }
 

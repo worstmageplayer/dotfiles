@@ -92,7 +92,7 @@ PanelWindow {
         if (phase !== "grow" && phase !== "open" && phase !== "morph")
             return;
         sp.ch.t = cardH;
-        if (phase === "open" && !morphing && Math.abs(sp.cy.x - sp.cy.t) < 1 && Math.abs(sp.cy.v) < 5 && Math.abs(sp.cx.x - sp.cx.t) < 1) {
+        if (phase === "open" && !morphing && Math.abs(cardH - sp.ch.x) < 24 && Math.abs(sp.cy.x - sp.cy.t) < 1 && Math.abs(sp.cy.v) < 5 && Math.abs(sp.cx.x - sp.cx.t) < 1) {
             sp.ch.x = cardH;
             sp.ch.v = 0;
             step(0);
