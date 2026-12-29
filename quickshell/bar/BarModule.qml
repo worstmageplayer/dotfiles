@@ -25,16 +25,6 @@ Item {
     implicitWidth: innerRow.implicitWidth + Theme.barModulePad * 2
     Layout.fillHeight: true
 
-    Timer {
-        id: scrubTimer
-        interval: 80
-        repeat: false
-        onTriggered: {
-            if (modArea.containsMouse && mod.cardHost && mod.page && mod.cardHost.isOpen && mod.cardHost.activePage !== mod.page)
-                mod.cardHost.open(mod.page);
-        }
-    }
-
     Row {
         id: innerRow
         anchors.centerIn: parent
@@ -47,15 +37,10 @@ Item {
         hoverEnabled: mod.clickable
         cursorShape: mod.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
         onContainsMouseChanged: {
-            if (modArea.containsMouse) {
-                if (mod.cardHost && mod.page && mod.cardHost.isOpen && mod.cardHost.activePage !== mod.page)
-                    scrubTimer.restart();
-            } else {
-                scrubTimer.stop();
-            }
+            if (modArea.containsMouse && mod.cardHost && mod.page && mod.cardHost.isOpen && mod.cardHost.activePage !== mod.page)
+                mod.cardHost.open(mod.page);
         }
         onClicked: {
-            scrubTimer.stop();
             if (mod.cardHost && mod.page)
                 mod.cardHost.toggle(mod.page);
         }

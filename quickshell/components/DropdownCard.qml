@@ -338,7 +338,7 @@ PanelWindow {
         morphOutOpacity = outStartOp;
 
         page.animOpacity = 0;
-        page.animSlideX = -dir * 16;
+        page.animSlideX = -dir * 14;
 
         idle = false;
         step(0);
@@ -360,7 +360,7 @@ PanelWindow {
                 return;
             }
             const prev = activePage;
-            if (prev && prev.group === page.group && phase !== "bud") {
+            if (prev && prev.group === page.group) {
                 _morphTo(page);
             } else {
                 // Option 3 Hybrid: far jump across groups (e.g. Clock <-> right cluster)
@@ -449,15 +449,14 @@ PanelWindow {
             return;
         morphClock += dt;
 
-        // Outgoing: 110ms fade-out + 140ms directional OutCubic slide (+dir * 16px, moving with cursor)
+        // Option D: No-dip bright crossfade + directional slide (moving with cursor)
         let outDone = true;
         if (exitingPage) {
-            const outFadeP = clamp01(morphClock / 0.11);
-            const outSlideP = clamp01(morphClock / 0.14);
-            const outEase = 1 - Math.pow(1 - outSlideP, 3);
-            exitingPage.animOpacity = morphOutOpacity * (1 - outFadeP);
-            exitingPage.animSlideX = morphDir * 16 * outEase;
-            if (outFadeP >= 1) {
+            const outP = clamp01(morphClock / 0.11);
+            const outEase = 1 - Math.pow(1 - outP, 3);
+            exitingPage.animOpacity = morphOutOpacity * (1 - outP * outP);
+            exitingPage.animSlideX = morphDir * 14 * outEase;
+            if (outP >= 1) {
                 exitingPage.animOpacity = 1;
                 exitingPage.animSlideX = 0;
                 exitingPage = null;
@@ -466,14 +465,13 @@ PanelWindow {
             }
         }
 
-        // Incoming: 25ms lead then 165ms fade-in + 20ms lead then 190ms OutCubic slide (-dir * 16px -> 0, moving with cursor)
         let inDone = true;
         if (activePage) {
-            const inFadeP = clamp01((morphClock - 0.025) / 0.165);
-            const inSlideP = clamp01((morphClock - 0.020) / 0.190);
+            const inFadeP = clamp01(morphClock / 0.11);
+            const inSlideP = clamp01(morphClock / 0.175);
             const inEase = 1 - Math.pow(1 - inSlideP, 3);
-            activePage.animOpacity = inFadeP;
-            activePage.animSlideX = -morphDir * 16 * (1 - inEase);
+            activePage.animOpacity = 1 - Math.pow(1 - inFadeP, 2);
+            activePage.animSlideX = -morphDir * 14 * (1 - inEase);
             if (inFadeP < 1 || inSlideP < 1)
                 inDone = false;
         }
