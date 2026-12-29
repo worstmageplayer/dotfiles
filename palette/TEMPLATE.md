@@ -24,10 +24,10 @@ When switching or updating the theme, update `palette/ACTIVE`, read `palette/<fl
 
 ## Themed Consumers
 
-- **`quickshell/Theme.qml`** — Reads `palette/ACTIVE` and `palette/<flavour>.json` live (no manual edit needed): `colBase` base, `colBg` mantle, `colCrust` crust, `colFg` text, `colText2` subtext0, `colHov` lavender, `colSubtle` overlay1, `colMuted` overlay0, `colSurface` surface0, `colSurfaceHi` surface1, `colRed` red, `colAccents` mauve/blue/sky/green/peach/pink. `fillHover` (lavender tinted 21.5% white) and `colRedBg` (red 14% over mantle) are derived. The launcher glass tint uses `colBase`.
-- **`hypr/hyprland/theme.lua`** — Active/inactive window borders and `glass_tint` (`0xRRGGBBAA` based on `base`).
-- **`hypr/hyprland/shader.lua`** — Window & launcher glass `window_tint` (`#RRGGBB` based on `base`).
+- **`quickshell/Theme.qml`** — Reads `palette/ACTIVE` and `palette/<flavour>.json` live (no manual edit needed): `colBase` base, `colBg` mantle, `colCrust` crust, `colFg` text, `colText2` subtext0, `colHov` lavender, `colSubtle` overlay1, `colMuted` overlay0, `colSurface` surface0, `colSurfaceHi` surface1, `colRed` red, `colGreen` green, `colPeach` peach, `colAccents` mauve/blue/sky/green/peach/pink. `fillHover` (lavender tinted 21.5% white) and `colRedBg` (red 14% over mantle) are derived. The launcher glass tint uses `colBase`.
+- **`hypr/hyprland/theme.lua`** — Active/inactive window borders and `window_tint` (`#RRGGBB` based on `base`, consumed by `hypr/hyprland/shader.lua`).
 - **`hypr/hyprlock-colors.conf`** — Lock screen color variables (`$colLockOuter`, `$colLockCheck`, `$colLockFail`, `$colLockFont`).
-  - *Gotcha*: Only define `$col*` variables here; never add a second `input-field` block (it creates a duplicate phantom widget).
-- **`kitty/catppuccin.conf`** — Terminal theme (Catppuccin flavour).
+  - *Gotcha*: Only define `$col*` variables here; never add a second `input-field` block (it creates a duplicate phantom widget). Keep `00` alpha on `$colLockCheck`/`$colLockFail` when `outline_thickness = 0` so Hyprlock doesn't fill the full-width input box.
+- **`kitty/catppuccin.conf`** — Terminal theme (Catppuccin flavour, including ANSI palette).
 - **`nvim/lua/plugins/catppuccin.lua`** — Neovim `flavour` setting.
+- **`zsh/.zshrc`** — `FZF_DEFAULT_OPTS` colors (surface0, mantle, lavender, red, text, mauve, surface1).

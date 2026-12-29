@@ -8,7 +8,7 @@
         "padding": {
             "top": 2,          // Top padding
             "left": 6,         // Left padding
-            "right": 0         // Right padding
+            "right": 2         // Right padding
         },
         "color": {             // Override logo colors
             "1": "green"
@@ -18,7 +18,8 @@
         "break",
         {
             "type": "custom",
-            "format": "\u001b[33m╭────────────────────Hardware────────────────────╮"
+            "format": "╭────────────────────Hardware────────────────────╮",
+            "outputColor": "yellow"
         },
         {
             "type": "host",
@@ -57,12 +58,14 @@
         },
         {
             "type": "custom",
-            "format": "\u001b[33m╰────────────────────────────────────────────────╯"
+            "format": "╰────────────────────────────────────────────────╯",
+            "outputColor": "yellow"
         },
         "break",
         {
             "type": "custom",
-            "format": "\u001b[33m╭────────────────────Software────────────────────╮"
+            "format": "╭────────────────────Software────────────────────╮",
+            "outputColor": "yellow"
         },
         {
             "type": "os",
@@ -91,7 +94,7 @@
         },
         {
             "type": "shell",
-            "key": "└ └",
+            "key": "│ └",
             "keyColor": "green"
         },
         "break",
@@ -115,7 +118,8 @@
         },
         {
             "type": "custom",
-            "format": "\u001b[33m╰────────────────────────────────────────────────╯"
+            "format": "╰────────────────────────────────────────────────╯",
+            "outputColor": "yellow"
         },
         {
             "type": "colors",
