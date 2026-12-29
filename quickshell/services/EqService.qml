@@ -20,8 +20,10 @@ Singleton {
         { name: "Treble", gains: [-1, -0.5, 0, 0, 0.5, 1, 2, 3.5, 4.5, 5] }
     ]
 
+    readonly property var bandFreqs: [31.25, 62.5, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+    readonly property var bandQs: [0.707, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 1.414, 0.707]
     readonly property bool available: AudioService.eqSink !== null
-    readonly property string activeDeviceKey: AudioService.activeRouteKey
+    readonly property string activeDeviceKey: AudioService.portReady ? AudioService.activeRouteKey : ""
     readonly property string activeDeviceLabel: AudioService.activeRouteLabel
 
     property bool stateLoaded: false
@@ -35,12 +37,66 @@ Singleton {
     readonly property real preampDb: {
         if (!enabled)
             return 0;
-        let peak = 0;
-        for (let i = 0; i < gains.length; i++) {
-            if (gains[i] > peak)
-                peak = gains[i];
+        const fs = 48000;
+        const coeffs = [];
+        for (let i = 0; i < 10; i++) {
+            const g = gains[i] || 0;
+            if (Math.abs(g) < 0.01)
+                continue;
+            const A = Math.pow(10, g / 40);
+            const w0 = 2 * Math.PI * bandFreqs[i] / fs;
+            const cw = Math.cos(w0);
+            const sw = Math.sin(w0);
+            const alpha = sw / (2 * bandQs[i]);
+            let b0, b1, b2, a0, a1, a2;
+            if (i === 0) {
+                const t = 2 * Math.sqrt(A) * alpha;
+                b0 = A * ((A + 1) - (A - 1) * cw + t);
+                b1 = 2 * A * ((A - 1) - (A + 1) * cw);
+                b2 = A * ((A + 1) - (A - 1) * cw - t);
+                a0 = (A + 1) + (A - 1) * cw + t;
+                a1 = -2 * ((A - 1) + (A + 1) * cw);
+                a2 = (A + 1) + (A - 1) * cw - t;
+            } else if (i === 9) {
+                const t = 2 * Math.sqrt(A) * alpha;
+                b0 = A * ((A + 1) + (A - 1) * cw + t);
+                b1 = -2 * A * ((A - 1) + (A + 1) * cw);
+                b2 = A * ((A + 1) + (A - 1) * cw - t);
+                a0 = (A + 1) - (A - 1) * cw + t;
+                a1 = 2 * ((A - 1) - (A + 1) * cw);
+                a2 = (A + 1) - (A - 1) * cw - t;
+            } else {
+                b0 = 1 + alpha * A;
+                b1 = -2 * cw;
+                b2 = 1 - alpha * A;
+                a0 = 1 + alpha / A;
+                a1 = -2 * cw;
+                a2 = 1 - alpha / A;
+            }
+            coeffs.push([b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0]);
         }
-        return -peak;
+        if (coeffs.length === 0)
+            return 0;
+        let peak = 0;
+        const steps = 48;
+        for (let k = 0; k <= steps; k++) {
+            const f = 20 * Math.pow(1000, k / steps);
+            const w = 2 * Math.PI * f / fs;
+            const c1 = Math.cos(w), s1 = Math.sin(w);
+            const c2 = Math.cos(2 * w), s2 = Math.sin(2 * w);
+            let db = 0;
+            for (let j = 0; j < coeffs.length; j++) {
+                const c = coeffs[j];
+                const nr = c[0] + c[1] * c1 + c[2] * c2;
+                const ni = -(c[1] * s1 + c[2] * s2);
+                const dr = 1 + c[3] * c1 + c[4] * c2;
+                const di = -(c[3] * s1 + c[4] * s2);
+                db += 10 * Math.log10((nr * nr + ni * ni) / (dr * dr + di * di));
+            }
+            if (db > peak)
+                peak = db;
+        }
+        return -Math.ceil(peak * 10) / 10;
     }
 
     readonly property var allPresets: {
@@ -109,7 +165,7 @@ Singleton {
         if (prof) {
             enabled = prof.enabled !== false;
             gains = normalizeGains(prof.gains);
-            activePreset = prof.preset && detectPresetName(gains) === prof.preset ? prof.preset : detectPresetName(gains);
+            activePreset = detectPresetName(gains);
         } else {
             enabled = true;
             gains = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -258,7 +314,9 @@ Singleton {
 
     Process {
         id: applyProc
-        onExited: {
+        onExited: exitCode => {
+            if (exitCode !== 0)
+                console.warn("EqService: pw-cli exited with code", exitCode);
             if (root.pendingApply) {
                 root.pendingApply = false;
                 root.runApply();

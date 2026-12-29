@@ -1,5 +1,6 @@
 pragma Singleton
 
+import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
@@ -34,6 +35,9 @@ Singleton {
 
     property string band: ""
     property string ip: ""
+    property bool _detailPending: false
+    property bool _dhcpRetried: false
+
     readonly property string detail: {
         if (band && ip)
             return band + " · " + ip;
@@ -42,6 +46,29 @@ Singleton {
         if (ip)
             return ip;
         return "";
+    }
+
+    Component.onCompleted: {
+        if (connected)
+            refreshDetail();
+    }
+
+    onConnectedChanged: {
+        dhcpRetryTimer.stop();
+        _dhcpRetried = false;
+        band = "";
+        ip = "";
+        if (connected)
+            refreshDetail();
+    }
+
+    onSsidChanged: {
+        dhcpRetryTimer.stop();
+        _dhcpRetried = false;
+        band = "";
+        ip = "";
+        if (connected)
+            refreshDetail();
     }
 
     function toggle() {
@@ -57,22 +84,42 @@ Singleton {
         if (!connected || !device) {
             band = "";
             ip = "";
+            _detailPending = false;
             return;
         }
-        detailProc.running = false;
+        if (detailProc.running) {
+            _detailPending = true;
+            return;
+        }
         detailProc.running = true;
+    }
+
+    Timer {
+        id: dhcpRetryTimer
+        interval: 2000
+        repeat: false
+        onTriggered: {
+            if (root.connected && root.ip.length === 0)
+                root.refreshDetail();
+        }
     }
 
     Process {
         id: detailProc
+        environment: ({ LC_ALL: "C" })
         command: [
             "sh", "-c",
-            "nmcli -t -f IP4.ADDRESS device show \"$1\"; echo ---; nmcli -t -f ACTIVE,FREQ dev wifi list --rescan no",
+            "nmcli -t -f IP4.ADDRESS device show \"$1\"; echo ---; nmcli -t -f ACTIVE,FREQ dev wifi list ifname \"$1\" --rescan no",
             "--",
             root.device ? root.device.name : "wlan0"
         ]
         stdout: StdioCollector {
             onStreamFinished: {
+                if (!root.connected) {
+                    root.ip = "";
+                    root.band = "";
+                    return;
+                }
                 let foundIp = "";
                 let foundBand = "";
                 const parts = this.text.split("---");
@@ -93,7 +140,7 @@ Singleton {
                         if (!line.startsWith("yes:"))
                             continue;
                         const mhz = parseInt(line.slice(4));
-                        if (!isNaN(mhz)) {
+                        if (!isNaN(mhz) && mhz > 0) {
                             if (mhz >= 5900)
                                 foundBand = "6 GHz";
                             else if (mhz >= 4900)
@@ -106,6 +153,17 @@ Singleton {
                 }
                 root.ip = foundIp;
                 root.band = foundBand;
+                if (root.connected && foundIp.length === 0 && !root._dhcpRetried) {
+                    root._dhcpRetried = true;
+                    dhcpRetryTimer.restart();
+                }
+            }
+        }
+        onExited: {
+            if (root._detailPending) {
+                root._detailPending = false;
+                if (root.connected && root.device)
+                    detailProc.running = true;
             }
         }
     }

@@ -34,6 +34,8 @@ Singleton {
     function toggleDevice(dev) {
         if (!dev)
             return;
+        if (dev.state === Bt.BluetoothDeviceState.Connecting || dev.state === Bt.BluetoothDeviceState.Disconnecting)
+            return;
         if (dev.connected)
             dev.disconnect();
         else

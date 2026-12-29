@@ -1,5 +1,4 @@
 import QtQuick
-import qs
 import qs.components
 import qs.services
 
@@ -8,6 +7,12 @@ CardPage {
 
     readonly property var awakeDurations: [30, 60, 120, 0]
     property var activeConfirm: null
+
+    Binding {
+        target: KeepAwakeService
+        property: "needCountdown"
+        value: root.shown
+    }
 
     function clearConfirm() {
         if (activeConfirm) {
@@ -25,7 +30,7 @@ CardPage {
             iconInteractive: true
             iconOff: !KeepAwakeService.active
             label: "Keep awake"
-            value: KeepAwakeService.active ? KeepAwakeService.remainingText : ""
+            value: KeepAwakeService.isTimed ? KeepAwakeService.remainingText : ""
             onIconClicked: KeepAwakeService.toggle()
         }
 
@@ -102,7 +107,7 @@ CardPage {
             root.activeConfirm = pr;
         }
         onConfirmingChanged: {
-            if (!confirming && root.activeConfirm === pr)
+            if (!pr.confirming && root.activeConfirm === pr)
                 root.activeConfirm = null;
         }
         onTriggered: {

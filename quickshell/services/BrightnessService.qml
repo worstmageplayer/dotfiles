@@ -12,6 +12,7 @@ Singleton {
     readonly property int percent: maxValue > 0 ? Math.round(currentValue * 100 / maxValue) : 0
     property int pendingSteps: 0
     property int pendingPercent: -1
+    property bool pendingGet: false
 
     function step(steps) {
         pendingPercent = -1;
@@ -27,6 +28,14 @@ Singleton {
         flush();
     }
 
+    function requestGet() {
+        if (getProc.running) {
+            pendingGet = true;
+            return;
+        }
+        getProc.running = true;
+    }
+
     function flush() {
         if (setProc.running)
             return;
@@ -40,7 +49,12 @@ Singleton {
         if (pendingSteps !== 0) {
             const n = pendingSteps;
             pendingSteps = 0;
-            setProc.command = ["brightnessctl", "set", Math.abs(n) + "%" + (n > 0 ? "+" : "-")];
+            const minRaw = Math.max(1, Math.round(maxValue / 100));
+            const cmd = ["brightnessctl"];
+            if (n < 0)
+                cmd.push("-n" + minRaw);
+            cmd.push("set", Math.abs(n) + "%" + (n > 0 ? "+" : "-"));
+            setProc.command = cmd;
             setProc.running = true;
         }
     }
@@ -49,7 +63,10 @@ Singleton {
         id: monitorRestartTimer
         interval: 1500
         repeat: false
-        onTriggered: backlightMonitor.running = true
+        onTriggered: {
+            backlightMonitor.running = true;
+            root.requestGet();
+        }
     }
 
     Process {
@@ -59,7 +76,7 @@ Singleton {
         stdout: SplitParser {
             onRead: line => {
                 if (line.includes("change") && !setProc.running && root.pendingPercent < 0 && root.pendingSteps === 0)
-                    getProc.running = true;
+                    root.requestGet();
             }
         }
         onExited: monitorRestartTimer.restart()
@@ -71,7 +88,7 @@ Singleton {
             if (root.pendingPercent >= 0 || root.pendingSteps !== 0)
                 root.flush();
             else
-                getProc.running = true;
+                root.requestGet();
         }
     }
 
@@ -84,7 +101,7 @@ Singleton {
                 const value = parseInt(this.text.trim());
                 if (!isNaN(value) && value > 0)
                     root.maxValue = value;
-                getProc.running = true;
+                root.requestGet();
             }
         }
     }
@@ -94,9 +111,17 @@ Singleton {
         command: ["brightnessctl", "get"]
         stdout: StdioCollector {
             onStreamFinished: {
+                if (setProc.running || root.pendingPercent >= 0 || root.pendingSteps !== 0)
+                    return;
                 const value = parseInt(this.text.trim());
                 if (!isNaN(value))
                     root.currentValue = value;
+            }
+        }
+        onExited: {
+            if (root.pendingGet) {
+                root.pendingGet = false;
+                root.requestGet();
             }
         }
     }

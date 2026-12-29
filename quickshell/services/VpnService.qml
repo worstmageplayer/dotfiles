@@ -17,12 +17,12 @@ Singleton {
 
     property bool connected: false
     property string name: ""
-    property string connectionName: ""
     property string protocol: ""
     property bool busy: false
     property string action: ""
     property string targetCountry: ""
     property string error: ""
+    property bool _refreshPending: false
     property int _lastExitCode: 0
     property string _lastStdout: ""
     property string _lastStderr: ""
@@ -34,22 +34,19 @@ Singleton {
         return m ? m[1] : "";
     }
 
-    readonly property bool isPinnedCountry: {
-        if (!activeCountry)
-            return false;
-        for (let i = 0; i < countries.length; i++) {
-            if (countries[i].code === activeCountry)
-                return true;
-        }
-        return false;
-    }
-
     function refresh() {
+        if (statusProc.running) {
+            _refreshPending = true;
+            return;
+        }
         statusProc.running = true;
     }
 
     function clearError() {
         error = "";
+        _lastExitCode = 0;
+        _lastStdout = "";
+        _lastStderr = "";
     }
 
     function connectCountry(code) {
@@ -58,12 +55,10 @@ Singleton {
         busy = true;
         action = "connecting";
         targetCountry = code;
-        error = "";
-        _lastExitCode = 0;
-        _lastStdout = "";
-        _lastStderr = "";
+        clearError();
         actionProc.command = ["protonvpn", "connect", "--country", code];
         actionProc.running = true;
+        actionWatchdog.restart();
     }
 
     function disconnect() {
@@ -72,12 +67,10 @@ Singleton {
         busy = true;
         action = "disconnecting";
         targetCountry = "";
-        error = "";
-        _lastExitCode = 0;
-        _lastStdout = "";
-        _lastStderr = "";
+        clearError();
         actionProc.command = ["protonvpn", "disconnect"];
         actionProc.running = true;
+        actionWatchdog.restart();
     }
 
     function _parseActionError() {
@@ -108,7 +101,26 @@ Singleton {
         id: nmMonitorRestartTimer
         interval: 1500
         repeat: false
-        onTriggered: nmMonitor.running = true
+        onTriggered: {
+            nmMonitor.running = true;
+            root.refresh();
+        }
+    }
+
+    Timer {
+        id: actionWatchdog
+        interval: 25000
+        repeat: false
+        onTriggered: {
+            if (actionProc.running) {
+                actionProc.running = false;
+                root.busy = false;
+                root.action = "";
+                root.targetCountry = "";
+                root.error = "VPN command timed out";
+                root.refresh();
+            }
+        }
     }
 
     Process {
@@ -116,7 +128,12 @@ Singleton {
         running: true
         command: ["stdbuf", "-oL", "nmcli", "monitor"]
         stdout: SplitParser {
-            onRead: () => debounceTimer.restart()
+            onRead: line => {
+                if (/(?:connectivity|veth|docker|br-)/i.test(line))
+                    return;
+                if (/(?:connected|disconnected|using connection|unavailable|tun|wg|proton|vpn)/i.test(line))
+                    debounceTimer.restart();
+            }
         }
         onExited: nmMonitorRestartTimer.restart()
     }
@@ -144,7 +161,6 @@ Singleton {
                     }
                 }
                 root.connected = cleanName.length > 0;
-                root.connectionName = raw;
                 root.name = cleanName;
                 root.protocol = proto;
                 if (!actionProc.running) {
@@ -152,6 +168,12 @@ Singleton {
                     root.action = "";
                     root.targetCountry = "";
                 }
+            }
+        }
+        onExited: {
+            if (root._refreshPending) {
+                root._refreshPending = false;
+                statusProc.running = true;
             }
         }
     }
@@ -173,6 +195,7 @@ Singleton {
             }
         }
         onExited: exitCode => {
+            actionWatchdog.stop();
             root._lastExitCode = exitCode;
             root._parseActionError();
             root.busy = false;

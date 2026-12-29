@@ -15,17 +15,25 @@ Singleton {
     property int posX: 0
     property int posY: 0
     property var availableRates: []
-    readonly property var scalePresets: [1, 1.33, 1.67, 2]
+    readonly property var scalePresets: [1, 1.333333, 1.666667, 2]
     property string renderGpu: ""
     property string dgpuName: ""
     property string dgpuStatus: ""
     property bool busy: false
+    property bool _refreshQueued: false
+    property bool _waitingPostApplyRefresh: false
+    property bool _applyExited: false
+    property bool _applyStdoutDone: false
+    property int _applyExitCode: -1
+    property string _applyStdout: ""
     property string _pendingMode: ""
     property string _pendingScale: ""
     property bool _pendingSave: false
+    property bool _saveQueued: false
+    property string _queuedSaveMode: ""
+    property string _queuedSaveScale: ""
 
     readonly property string resolutionText: width > 0 && height > 0 ? width + " × " + height : ""
-    readonly property string scaleText: scale > 0 ? Number(scale.toFixed(2)) + "×" : ""
     readonly property bool dgpuActive: dgpuStatus === "active"
 
     Component.onCompleted: refresh()
@@ -131,18 +139,51 @@ Singleton {
     }
 
     function refresh() {
-        if (infoProc.running)
+        if (infoProc.running) {
+            _refreshQueued = true;
             return;
+        }
         infoProc.running = true;
     }
 
+    function _runSave(modeArg, scaleArg) {
+        if (saveProc.running) {
+            _saveQueued = true;
+            _queuedSaveMode = modeArg;
+            _queuedSaveScale = scaleArg;
+            return;
+        }
+        saveProc.command = [
+            "sh", "-c",
+            'dir="$HOME/.local/state/quickshell"; mkdir -p "$dir" && printf \'return { mode = "%s", scale = "%s" }\\n\' "$1" "$2" > "$dir/display.lua.tmp" && mv -f "$dir/display.lua.tmp" "$dir/display.lua"',
+            "--",
+            modeArg,
+            scaleArg
+        ];
+        saveProc.running = true;
+    }
+
+    function _finalizeApply() {
+        if (!_applyExited || !_applyStdoutDone)
+            return;
+        const ok = _applyExitCode === 0 && _applyStdout.trim() === "ok";
+        if (ok && _pendingSave)
+            _runSave(_pendingMode, _pendingScale);
+        _waitingPostApplyRefresh = true;
+        refresh();
+    }
+
     function _applyMonitor(hz, newScale) {
-        if (!monitorName || width <= 0 || height <= 0 || hz <= 0 || newScale <= 0 || busy)
+        if (!monitorName || !(width > 0) || !(height > 0) || !(hz > 0) || !(newScale > 0) || busy)
             return;
         busy = true;
-        const safeOut = monitorName.replace(/[\\"]/g, "");
+        _applyExited = false;
+        _applyStdoutDone = false;
+        _applyExitCode = -1;
+        _applyStdout = "";
+        const safeOut = monitorName.replace(/[\r\n\\"]/g, "");
         const modeArg = width + "x" + height + "@" + hz;
-        const scaleArg = String(Number(newScale.toFixed(2)));
+        const scaleArg = String(Number(newScale.toFixed(6)));
         _pendingMode = modeArg;
         _pendingScale = scaleArg;
         _pendingSave = safeOut.startsWith("eDP-");
@@ -211,30 +252,47 @@ Singleton {
                 }
             }
         }
+        onExited: {
+            if (root._refreshQueued) {
+                root._refreshQueued = false;
+                infoProc.running = true;
+                return;
+            }
+            if (root._waitingPostApplyRefresh) {
+                root._waitingPostApplyRefresh = false;
+                root.busy = false;
+            }
+        }
     }
 
     Process {
         id: applyProc
         stdout: StdioCollector {
             id: applyOut
+            onStreamFinished: {
+                root._applyStdout = this.text;
+                root._applyStdoutDone = true;
+                root._finalizeApply();
+            }
         }
         onExited: exitCode => {
-            root.busy = false;
-            if (exitCode === 0 && applyOut.text.trim() === "ok" && root._pendingSave) {
-                saveProc.command = [
-                    "sh", "-c",
-                    'dir="$HOME/.local/state/quickshell"; mkdir -p "$dir" && printf \'return { mode = "%s", scale = "%s" }\\n\' "$1" "$2" > "$dir/display.lua.tmp" && mv -f "$dir/display.lua.tmp" "$dir/display.lua"',
-                    "--",
-                    root._pendingMode,
-                    root._pendingScale
-                ];
-                saveProc.running = true;
-            }
-            root.refresh();
+            root._applyExitCode = exitCode;
+            root._applyExited = true;
+            root._finalizeApply();
+        }
+        onRunningChanged: {
+            if (!running && !root._applyExited && root.busy)
+                root.busy = false;
         }
     }
 
     Process {
         id: saveProc
+        onExited: {
+            if (root._saveQueued) {
+                root._saveQueued = false;
+                root._runSave(root._queuedSaveMode, root._queuedSaveScale);
+            }
+        }
     }
 }

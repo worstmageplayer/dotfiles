@@ -88,7 +88,7 @@ CardPage {
             iconLevel: DisplayService.scalePresets.length > 1 && root.scaleIndex >= 0
                 ? root.scaleIndex / (DisplayService.scalePresets.length - 1)
                 : 0
-            labels: DisplayService.scalePresets.map(s => s + "×")
+            labels: DisplayService.scalePresets.map(s => Number(s.toFixed(2)) + "×")
             activeIndex: root.scaleIndex
             onPicked: idx => DisplayService.setScale(DisplayService.scalePresets[idx])
         }

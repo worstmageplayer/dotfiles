@@ -27,10 +27,13 @@ Singleton {
     property string activePort: ""
     property string activePortLabel: ""
     property bool portReady: false
+    property bool pendingPortQuery: false
     property bool volStateLoaded: false
     property var routeVolumes: ({})
     property string currentVolumeRoute: ""
     property bool restoringVolume: false
+    property string pendingRouteTarget: ""
+    property string _portStdout: ""
 
     readonly property PwNode linkedEqTarget: {
         if (!eqPlayback)
@@ -83,6 +86,10 @@ Singleton {
 
     onActiveOutputSinkChanged: {
         portReady = false;
+        activePort = "";
+        activePortLabel = "";
+        hwRaiseTimer.stop();
+        pendingHwRaise = null;
         portQueryTimer.restart();
         normalizeTimer.restart();
     }
@@ -131,10 +138,11 @@ Singleton {
 
         const saved = routeVolumes[activeRouteKey];
         if (saved && typeof saved.volume === "number" && !isNaN(saved.volume)) {
+            normalizeTimer.stop();
             restoringVolume = true;
+            restoreGuardTimer.restart();
             eqSink.audio.volume = Math.max(0, Math.min(1, saved.volume));
             eqSink.audio.muted = Boolean(saved.muted);
-            restoringVolume = false;
             ensureHardwareUnity();
         } else {
             normalizeTimer.restart();
@@ -159,7 +167,7 @@ Singleton {
     }
 
     function normalizeHardwareSink() {
-        if (!eqActive || !eqSink?.audio || !activeOutputSink?.audio)
+        if (!eqActive || !portReady || hwRaiseTimer.running || !eqSink?.audio || !activeOutputSink?.audio)
             return;
         if (activeOutputSink.id === eqSink.id)
             return;
@@ -189,8 +197,8 @@ Singleton {
         if (needsVol) {
             const combined = Math.max(0, Math.min(1, eqVol * hwVol));
             restoringVolume = true;
+            restoreGuardTimer.restart();
             eqSink.audio.volume = combined;
-            restoringVolume = false;
             pendingHwRaise = hw;
             hwRaiseTimer.restart();
         }
@@ -203,9 +211,26 @@ Singleton {
             portReady = true;
             return;
         }
-        if (portQueryProc.running)
+        if (portQueryProc.running) {
+            pendingPortQuery = true;
             return;
+        }
+        _portStdout = "";
         portQueryProc.running = true;
+    }
+
+    Timer {
+        id: restoreGuardTimer
+        interval: 120
+        repeat: false
+        onTriggered: root.restoringVolume = false
+    }
+
+    Timer {
+        id: portRetryTimer
+        interval: 500
+        repeat: false
+        onTriggered: root.queryActivePort()
     }
 
     Timer {
@@ -219,7 +244,10 @@ Singleton {
         id: subscribeRestartTimer
         interval: 1500
         repeat: false
-        onTriggered: pactlSubscribe.running = true
+        onTriggered: {
+            pactlSubscribe.running = true;
+            portQueryTimer.restart();
+        }
     }
 
     Timer {
@@ -252,11 +280,19 @@ Singleton {
     Process {
         id: pactlSubscribe
         running: true
+        environment: ({ LC_ALL: "C" })
         command: ["pactl", "subscribe"]
         stdout: SplitParser {
             onRead: line => {
-                if (line.indexOf("on sink") !== -1 || line.indexOf("on card") !== -1)
+                if (line.indexOf("on card #") !== -1) {
                     portQueryTimer.restart();
+                    return;
+                }
+                if (line.indexOf("on sink #") !== -1) {
+                    if (root.eqSink && line.indexOf("on sink #" + root.eqSink.id) !== -1)
+                        return;
+                    portQueryTimer.restart();
+                }
             }
         }
         onExited: subscribeRestartTimer.restart()
@@ -264,57 +300,69 @@ Singleton {
 
     Process {
         id: portQueryProc
+        environment: ({ LC_ALL: "C" })
         command: ["pactl", "list", "sinks"]
         stdout: StdioCollector {
-            onStreamFinished: {
-                const targetName = root.activeOutputSink?.name || "";
-                if (!targetName) {
-                    root.activePort = "";
-                    root.activePortLabel = "";
-                    root.portReady = true;
-                    return;
-                }
+            onStreamFinished: root._portStdout = this.text
+        }
+        onExited: exitCode => {
+            if (root.pendingPortQuery) {
+                root.pendingPortQuery = false;
+                root.queryActivePort();
+                return;
+            }
+            if (exitCode !== 0) {
+                portRetryTimer.restart();
+                return;
+            }
 
-                let foundPort = "";
-                let foundLabel = "";
-                const blocks = this.text.split(/^Sink #\d+/m);
-                for (const block of blocks) {
-                    const nameMatch = block.match(/^\s*Name:\s*(.+)$/m);
-                    if (!nameMatch || nameMatch[1].trim() !== targetName)
-                        continue;
+            const targetName = root.activeOutputSink?.name || "";
+            if (!targetName) {
+                root.activePort = "";
+                root.activePortLabel = "";
+                root.portReady = true;
+                return;
+            }
 
-                    const activeMatch = block.match(/^\s*Active Port:\s*(.+)$/m);
-                    if (activeMatch) {
-                        foundPort = activeMatch[1].trim();
-                        const portLines = block.split("\n");
-                        let inPorts = false;
-                        for (const line of portLines) {
-                            if (/^\s*Ports:\s*$/.test(line)) {
-                                inPorts = true;
-                                continue;
-                            }
-                            if (inPorts) {
-                                if (/^\s*Active Port:/.test(line) || !/^\t\t/.test(line))
-                                    break;
-                                const trimmed = line.trim();
-                                if (trimmed.startsWith(foundPort + ":")) {
-                                    const rest = trimmed.slice(foundPort.length + 1).trim();
-                                    foundLabel = rest.replace(/\s*\(.*$/, "").trim();
-                                    break;
-                                }
+            let foundPort = "";
+            let foundLabel = "";
+            const blocks = root._portStdout.split(/^Sink #\d+/m);
+            for (const block of blocks) {
+                const nameMatch = block.match(/^\s*Name:\s*(.+)$/m);
+                if (!nameMatch || nameMatch[1].trim() !== targetName)
+                    continue;
+
+                const activeMatch = block.match(/^\s*Active Port:\s*(.+)$/m);
+                if (activeMatch) {
+                    foundPort = activeMatch[1].trim();
+                    const portLines = block.split("\n");
+                    let inPorts = false;
+                    for (const line of portLines) {
+                        if (/^\s*Ports:\s*$/.test(line)) {
+                            inPorts = true;
+                            continue;
+                        }
+                        if (inPorts) {
+                            if (/^\s*Active Port:/.test(line) || !/^\t\t/.test(line))
+                                break;
+                            const trimmed = line.trim();
+                            if (trimmed.startsWith(foundPort + ":")) {
+                                const rest = trimmed.slice(foundPort.length + 1).trim();
+                                foundLabel = rest.replace(/\s*\(.*$/, "").trim();
+                                break;
                             }
                         }
                     }
-                    break;
                 }
-
-                const changed = foundPort !== root.activePort;
-                root.activePort = foundPort;
-                root.activePortLabel = foundLabel;
-                root.portReady = true;
-                if (changed || !root.currentVolumeRoute)
-                    root.handleRouteSwitch();
+                break;
             }
+
+            const changed = foundPort !== root.activePort;
+            root.activePort = foundPort;
+            root.activePortLabel = foundLabel;
+            root.portReady = true;
+            if (changed || !root.currentVolumeRoute)
+                root.handleRouteSwitch();
         }
     }
 
@@ -327,15 +375,13 @@ Singleton {
         onLoaded: {
             try {
                 const parsed = JSON.parse(text());
-                root.routeVolumes = parsed && typeof parsed === "object" ? parsed : {};
+                root.routeVolumes = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
             } catch (e) {
                 root.routeVolumes = {};
             }
             root.volStateLoaded = true;
-            if (root.portReady && root.activeRouteKey) {
-                root.currentVolumeRoute = root.activeRouteKey;
-                root.recordCurrentVolume();
-            }
+            if (root.portReady && root.activeRouteKey)
+                root.handleRouteSwitch();
         }
 
         onLoadFailed: {
@@ -379,6 +425,14 @@ Singleton {
 
     Process {
         id: routeProc
+        onExited: {
+            if (root.pendingRouteTarget && root.eqPlayback) {
+                const next = root.pendingRouteTarget;
+                root.pendingRouteTarget = "";
+                routeProc.command = ["pw-metadata", "0", String(root.eqPlayback.id), "target.object", next];
+                routeProc.running = true;
+            }
+        }
     }
 
     function setVolume(node, value) {
@@ -410,9 +464,13 @@ Singleton {
             lastEqTarget = node;
             const target = node.properties?.["object.serial"] || node.name;
             if (target) {
-                routeProc.running = false;
-                routeProc.command = ["pw-metadata", "0", String(eqPlayback.id), "target.object", String(target)];
-                routeProc.running = true;
+                if (routeProc.running) {
+                    pendingRouteTarget = String(target);
+                } else {
+                    pendingRouteTarget = "";
+                    routeProc.command = ["pw-metadata", "0", String(eqPlayback.id), "target.object", String(target)];
+                    routeProc.running = true;
+                }
             }
             return;
         }

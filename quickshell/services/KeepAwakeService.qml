@@ -8,7 +8,9 @@ Singleton {
 
     property bool active: false
     property int durationMinutes: 0
+    property double endTimeMs: 0
     property int remainingSeconds: 0
+    property bool needCountdown: false
 
     readonly property bool isTimed: active && durationMinutes > 0
 
@@ -28,16 +30,42 @@ Singleton {
         return sec + "s";
     }
 
+    function _sync() {
+        if (!isTimed) {
+            tickTimer.stop();
+            return;
+        }
+        const remMs = endTimeMs - Date.now();
+        if (remMs <= 0) {
+            disable();
+            return;
+        }
+        const remSec = Math.ceil(remMs / 1000);
+        if (remSec !== remainingSeconds)
+            remainingSeconds = remSec;
+        if (needCountdown) {
+            const msToNextSec = remMs % 1000;
+            tickTimer.interval = msToNextSec > 50 ? msToNextSec : 1000;
+        } else {
+            tickTimer.interval = Math.min(15000, Math.max(100, remMs));
+        }
+        tickTimer.restart();
+    }
+
     function enable(minutes) {
         const mins = minutes > 0 ? Math.round(minutes) : 0;
         durationMinutes = mins;
+        endTimeMs = mins > 0 ? Date.now() + mins * 60000 : 0;
         remainingSeconds = mins * 60;
         active = true;
+        _sync();
     }
 
     function disable() {
+        tickTimer.stop();
         active = false;
         durationMinutes = 0;
+        endTimeMs = 0;
         remainingSeconds = 0;
     }
 
@@ -57,15 +85,14 @@ Singleton {
         enable(mins);
     }
 
+    onNeedCountdownChanged: {
+        if (isTimed)
+            _sync();
+    }
+
     Timer {
-        interval: 1000
-        repeat: true
-        running: root.isTimed
-        onTriggered: {
-            if (root.remainingSeconds <= 1)
-                root.disable();
-            else
-                root.remainingSeconds -= 1;
-        }
+        id: tickTimer
+        repeat: false
+        onTriggered: root._sync()
     }
 }
