@@ -768,7 +768,6 @@ Item {
             height: 24
             readonly property real deg: -54 + root.powerModeP * 108
             readonly property real rad: (deg - 90) * Math.PI / 180
-            readonly property real prog: Math.max(0, Math.min(1, (deg + 54) / 108))
 
             Shape {
                 width: 24

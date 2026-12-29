@@ -91,16 +91,20 @@ float dFall(vec2 p, int i) {
 void main() {
     vec2 p = qt_TexCoord0 * area;
 
+    float dCardVal = cardOn > 0.5 ? dCard(p) : 1e9;
     float dMain = pillOn > 0.5 ? dPill(p) : 1e9;
     if (cardOn > 0.5) {
         float pw = max(pill.w, 1.0);
         float k = blend * smoothstep(pill.y - pw * 0.25, pill.y + pw * 0.5, p.y);
-        dMain = smin(dMain, dCard(p), k);
+        dMain = smin(dMain, dCardVal, k);
     }
 
     float aaMain = clamp(0.5 * fwidth(dMain), 0.25, 0.75);
     float bodyMain = 1.0 - smoothstep(-aaMain, aaMain, dMain);
     float aMain = bodyMain * bodyLevel;
+
+    float ds = max(sdSB(p - sel.xy, max(sel.zw * 0.5, vec2(0.5)), 1e5, shape.w), dCardVal + 3.0);
+    float aas = clamp(0.5 * fwidth(ds), 0.25, 0.75);
 
     float aFall = 0.0;
     int n = int(fallN + 0.5);
@@ -120,8 +124,6 @@ void main() {
     }
 
     if (selOn > 0.001 && cardOn > 0.5 && bodyMain > 0.0) {
-        float ds = max(sdSB(p - sel.xy, max(sel.zw * 0.5, vec2(0.5)), 1e5, shape.w), dCard(p) + 3.0);
-        float aas = clamp(0.5 * fwidth(ds), 0.25, 0.75);
         float sa = (1.0 - smoothstep(-aas, aas, ds)) * selOn;
         a = max(a, mix(aMain, selLevel, sa * bodyMain));
     }

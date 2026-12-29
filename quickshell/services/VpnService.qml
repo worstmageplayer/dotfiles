@@ -23,6 +23,7 @@ Singleton {
     property string targetCountry: ""
     property string error: ""
     property bool _refreshPending: false
+    property bool _timedOut: false
     property int _lastExitCode: 0
     property string _lastStdout: ""
     property string _lastStderr: ""
@@ -44,6 +45,7 @@ Singleton {
 
     function clearError() {
         error = "";
+        _timedOut = false;
         _lastExitCode = 0;
         _lastStdout = "";
         _lastStderr = "";
@@ -74,6 +76,8 @@ Singleton {
     }
 
     function _parseActionError() {
+        if (_timedOut)
+            return;
         const combined = (_lastStdout + "\n" + _lastStderr).trim();
         if (/desktop app is currently running/i.test(combined)) {
             error = "Close Proton VPN app first";
@@ -113,6 +117,7 @@ Singleton {
         repeat: false
         onTriggered: {
             if (actionProc.running) {
+                root._timedOut = true;
                 actionProc.running = false;
                 root.busy = false;
                 root.action = "";

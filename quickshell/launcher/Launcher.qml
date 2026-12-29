@@ -400,7 +400,7 @@ Scope {
         const g = sp.cy.x - ph / 2;
         const bl = 36 * clamp01(1 - g / gap);
 
-        if (!isOpen && !drip && closingDripPending && sp.pw.x <= sp.ph.x + 2) {
+        if (!isOpen && closingDripPending && sp.pw.x <= sp.ph.x + 2) {
             closingDripPending = false;
             drip = true;
             sp.ph.t = 0;

@@ -34,6 +34,9 @@ Singleton {
     property bool restoringVolume: false
     property string pendingRouteTarget: ""
     property string _portStdout: ""
+    property bool _portExited: false
+    property bool _portStdoutDone: false
+    property int _portExitCode: -1
 
     readonly property PwNode linkedEqTarget: {
         if (!eqPlayback)
@@ -216,7 +219,72 @@ Singleton {
             return;
         }
         _portStdout = "";
+        _portExited = false;
+        _portStdoutDone = false;
+        _portExitCode = -1;
         portQueryProc.running = true;
+    }
+
+    function _finalizePortQuery() {
+        if (!_portExited || !_portStdoutDone)
+            return;
+        if (pendingPortQuery) {
+            pendingPortQuery = false;
+            queryActivePort();
+            return;
+        }
+        if (_portExitCode !== 0) {
+            portRetryTimer.restart();
+            return;
+        }
+
+        const targetName = activeOutputSink?.name || "";
+        if (!targetName) {
+            activePort = "";
+            activePortLabel = "";
+            portReady = true;
+            return;
+        }
+
+        let foundPort = "";
+        let foundLabel = "";
+        const blocks = _portStdout.split(/^Sink #\d+/m);
+        for (const block of blocks) {
+            const nameMatch = block.match(/^\s*Name:\s*(.+)$/m);
+            if (!nameMatch || nameMatch[1].trim() !== targetName)
+                continue;
+
+            const activeMatch = block.match(/^\s*Active Port:\s*(.+)$/m);
+            if (activeMatch) {
+                foundPort = activeMatch[1].trim();
+                const portLines = block.split("\n");
+                let inPorts = false;
+                for (const line of portLines) {
+                    if (/^\s*Ports:\s*$/.test(line)) {
+                        inPorts = true;
+                        continue;
+                    }
+                    if (inPorts) {
+                        if (/^\s*Active Port:/.test(line) || !/^\t\t/.test(line))
+                            break;
+                        const trimmed = line.trim();
+                        if (trimmed.startsWith(foundPort + ":")) {
+                            const rest = trimmed.slice(foundPort.length + 1).trim();
+                            foundLabel = rest.replace(/\s*\(.*$/, "").trim();
+                            break;
+                        }
+                    }
+                }
+            }
+            break;
+        }
+
+        const changed = foundPort !== activePort;
+        activePort = foundPort;
+        activePortLabel = foundLabel;
+        portReady = true;
+        if (changed || !currentVolumeRoute)
+            handleRouteSwitch();
     }
 
     Timer {
@@ -303,66 +371,16 @@ Singleton {
         environment: ({ LC_ALL: "C" })
         command: ["pactl", "list", "sinks"]
         stdout: StdioCollector {
-            onStreamFinished: root._portStdout = this.text
+            onStreamFinished: {
+                root._portStdout = this.text;
+                root._portStdoutDone = true;
+                root._finalizePortQuery();
+            }
         }
         onExited: exitCode => {
-            if (root.pendingPortQuery) {
-                root.pendingPortQuery = false;
-                root.queryActivePort();
-                return;
-            }
-            if (exitCode !== 0) {
-                portRetryTimer.restart();
-                return;
-            }
-
-            const targetName = root.activeOutputSink?.name || "";
-            if (!targetName) {
-                root.activePort = "";
-                root.activePortLabel = "";
-                root.portReady = true;
-                return;
-            }
-
-            let foundPort = "";
-            let foundLabel = "";
-            const blocks = root._portStdout.split(/^Sink #\d+/m);
-            for (const block of blocks) {
-                const nameMatch = block.match(/^\s*Name:\s*(.+)$/m);
-                if (!nameMatch || nameMatch[1].trim() !== targetName)
-                    continue;
-
-                const activeMatch = block.match(/^\s*Active Port:\s*(.+)$/m);
-                if (activeMatch) {
-                    foundPort = activeMatch[1].trim();
-                    const portLines = block.split("\n");
-                    let inPorts = false;
-                    for (const line of portLines) {
-                        if (/^\s*Ports:\s*$/.test(line)) {
-                            inPorts = true;
-                            continue;
-                        }
-                        if (inPorts) {
-                            if (/^\s*Active Port:/.test(line) || !/^\t\t/.test(line))
-                                break;
-                            const trimmed = line.trim();
-                            if (trimmed.startsWith(foundPort + ":")) {
-                                const rest = trimmed.slice(foundPort.length + 1).trim();
-                                foundLabel = rest.replace(/\s*\(.*$/, "").trim();
-                                break;
-                            }
-                        }
-                    }
-                }
-                break;
-            }
-
-            const changed = foundPort !== root.activePort;
-            root.activePort = foundPort;
-            root.activePortLabel = foundLabel;
-            root.portReady = true;
-            if (changed || !root.currentVolumeRoute)
-                root.handleRouteSwitch();
+            root._portExitCode = exitCode;
+            root._portExited = true;
+            root._finalizePortQuery();
         }
     }
 
