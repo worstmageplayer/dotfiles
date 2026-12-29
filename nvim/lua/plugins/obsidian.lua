@@ -1,3 +1,8 @@
+local vault = vim.fn.expand("~/obsidianVault")
+if vim.fn.isdirectory(vault) ~= 1 then
+  return
+end
+
 require("obsidian").setup({
   legacy_commands = false,
   workspaces = {
@@ -12,7 +17,7 @@ require("obsidian").setup({
   ui = {
     enable = false,
   },
-  statusline = {
+  footer = {
     enabled = false,
   },
 })

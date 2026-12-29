@@ -4,7 +4,8 @@ require("blink.cmp").setup({
     ['<C-e>'] = { 'hide' },
     ['<C-y>'] = { 'select_and_accept' },
     ['<CR>'] = { 'accept', 'fallback' },
-    ['<Tab>'] = { 'accept', 'fallback' },
+    ['<Tab>'] = { 'accept', 'snippet_forward', 'fallback' },
+    ['<S-Tab>'] = { 'snippet_backward', 'fallback' },
 
     ['<Up>'] = { 'select_prev', 'fallback' },
     ['<Down>'] = { 'select_next', 'fallback' },

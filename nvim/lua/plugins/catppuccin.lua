@@ -18,6 +18,7 @@ require("catppuccin").setup({
                 CursorLineNr = { fg = colors.text },
                 LineNr = { fg = colors.overlay0 },
                 VertSplit = { fg = colors.surface0 },
+                WinSeparator = { fg = colors.surface0 },
                 Whitespace = { fg = colors.surface0 },
                 Visual = {
                     style = {},
@@ -30,6 +31,7 @@ require("catppuccin").setup({
                 CursorLineNr = { fg = colors.text },
                 CursorLine = { bg = colors.mantle },
                 VertSplit = { fg = colors.surface0 },
+                WinSeparator = { fg = colors.surface0 },
                 MsgArea = { bg = colors.base },
             }
         end,
@@ -56,4 +58,3 @@ require("catppuccin").setup({
 })
 
 vim.cmd.colorscheme("catppuccin")
-vim.api.nvim_set_hl(0, "NormalFloat", { bg = "none" })

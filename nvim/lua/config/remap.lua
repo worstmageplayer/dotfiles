@@ -10,10 +10,11 @@ map("n", "<leader>?", function()
   )
   local results, seen = {}, {}
 
+  local leader_pat = "^" .. vim.pesc(vim.g.mapleader)
   for _, keymap in ipairs(keymaps) do
-    if keymap.lhs:find("^" .. vim.g.mapleader) then
+    if keymap.lhs:find(leader_pat) then
       local desc = keymap.desc or ""
-      local lhs = keymap.lhs:gsub("^" .. vim.g.mapleader, "<leader>")
+      local lhs = keymap.lhs:gsub(leader_pat, "<leader>")
       local key = keymap.mode .. ":" .. lhs
       if not seen[key] then
         seen[key] = true
@@ -28,8 +29,12 @@ map("n", "<leader>?", function()
 
   if #results == 0 then return end
 
-  local width = math.max(unpack(vim.tbl_map(function(line) return #line end, results))) + 4
-  local height = math.min(#results, 30)
+  local max_w = 0
+  for _, line in ipairs(results) do
+    max_w = math.max(max_w, vim.fn.strdisplaywidth(line))
+  end
+  local width = math.min(max_w + 4, math.max(20, vim.o.columns - 4))
+  local height = math.min(#results, math.max(5, math.min(30, vim.o.lines - 4)))
 
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, results)
@@ -43,24 +48,27 @@ map("n", "<leader>?", function()
     relative = "editor",
     width = width,
     height = height,
-    row = (vim.o.lines - height) / 2,
-    col = (vim.o.columns - width) / 2,
+    row = math.max(0, math.floor((vim.o.lines - height) / 2)),
+    col = math.max(0, math.floor((vim.o.columns - width) / 2)),
     border = "rounded",
     style = "minimal",
   })
 
   vim.keymap.set("n", "<leader>", "<nop>", { buffer = buf, nowait = true, silent = true })
   vim.keymap.set("n", "<Esc>", function()
-    vim.api.nvim_win_close(win, true)
+    if vim.api.nvim_win_is_valid(win) then
+      vim.api.nvim_win_close(win, true)
+    end
   end, { buffer = buf, nowait = true, silent = true })
 
   vim.api.nvim_create_autocmd("WinLeave", {
     buffer = buf,
     once = true,
-    callback = function ()
-      vim.api.nvim_win_close(win, true)
-      vim.api.nvim_buf_delete(buf, { force = true })
-    end
+    callback = function()
+      if vim.api.nvim_win_is_valid(win) then
+        vim.api.nvim_win_close(win, true)
+      end
+    end,
   })
 end, opts("Show <leader> mappings"))
 
@@ -72,12 +80,14 @@ map("n", "<leader>rs", function()
     vim.ui.input({ prompt = "Replace: " }, function(replace)
       if not replace then return end
 
-      local cmd = string.format("%%s/%s/%s/gc", search, replace)
-      vim.cmd(cmd)
+      local pat = vim.fn.escape(search, "/")
+      local rep = vim.fn.escape(replace, [[\/&~]])
+      local cmd = string.format("%%s/%s/%s/gce", pat, rep)
+      pcall(vim.cmd, cmd)
     end)
   end)
 end, opts("Replace search"))
-map("n", "<leader>rn", vim.lsp.buf.rename, opts("LSP rename"))
+map("n", "<leader>rn", function() vim.lsp.buf.rename() end, opts("LSP rename"))
 map("n", "<leader>rw", function()
   local word = vim.fn.expand("<cword>")
   if not word or word == "" then return end
@@ -87,17 +97,18 @@ map("n", "<leader>rw", function()
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_set_option_value("buftype", "prompt", { buf = buf, scope = "local" })
   vim.api.nvim_set_option_value("bufhidden", "wipe", { buf = buf, scope = "local" })
-  vim.fn.prompt_setprompt(buf, "replace '" .. word .. "' with: ")
+  local prompt = "replace '" .. word .. "' with: "
+  vim.fn.prompt_setprompt(buf, prompt)
 
   local height = 1
-  local width = 40
+  local width = math.min(math.max(40, #prompt + 16), math.max(20, vim.o.columns - 4))
 
   local win = vim.api.nvim_open_win(buf, true, {
     relative = "cursor",
     width = width,
     height = height,
     row = -3,
-    col = - math.floor(width / 2),
+    col = -math.floor(width / 2),
     style = "minimal",
     border = "rounded",
     title = "replace",
@@ -105,37 +116,44 @@ map("n", "<leader>rw", function()
   })
 
   vim.api.nvim_set_current_win(target_win)
-  local pattern = "\\<" .. word .. "\\>"
+  local escaped_word = vim.fn.escape(word, [[\/]])
+  local pattern = "\\V\\<" .. escaped_word .. "\\>"
   local match_id = vim.fn.matchadd("Search", pattern)
 
   local function cleanup()
-    vim.fn.prompt_setcallback(buf, function() end)
+    if vim.api.nvim_buf_is_valid(buf) then
+      vim.fn.prompt_setcallback(buf, function() end)
+    end
 
-    vim.fn.matchdelete(match_id, target_win)
+    if vim.api.nvim_win_is_valid(target_win) then
+      pcall(vim.fn.matchdelete, match_id, target_win)
+    end
 
     if vim.api.nvim_win_is_valid(win) then
       vim.api.nvim_win_close(win, true)
-    end
-
-    if vim.api.nvim_buf_is_valid(buf) then
-      vim.api.nvim_buf_delete(buf, { force = true })
     end
   end
 
   vim.fn.prompt_setcallback(buf, function(replace)
     if not replace or replace == "" then
-      vim.api.nvim_win_close(win, true)
+      if vim.api.nvim_win_is_valid(win) then
+        vim.api.nvim_win_close(win, true)
+      end
       return
     end
 
-    vim.api.nvim_win_close(win, true)
-    replace = replace:gsub("/", "\\/")
-    local cmd = string.format("%%s/%s/%s/gc", pattern, replace)
-    vim.cmd(cmd)
+    if vim.api.nvim_win_is_valid(win) then
+      vim.api.nvim_win_close(win, true)
+    end
+    local rep = vim.fn.escape(replace, [[\/&~]])
+    local cmd = string.format("%%s/%s/%s/gce", pattern, rep)
+    pcall(vim.cmd, cmd)
   end)
 
   vim.keymap.set("n", "<esc>", function()
-    vim.api.nvim_win_close(win, true)
+    if vim.api.nvim_win_is_valid(win) then
+      vim.api.nvim_win_close(win, true)
+    end
   end, { buffer = buf, nowait = true, silent = true })
 
   vim.api.nvim_create_autocmd("WinLeave", {
@@ -165,30 +183,30 @@ map('n', '<A-]>', [[?\v\{<CR>zz]], opts("Search prev '{' and centers"))
 map('n', '<C-u>', [[<C-u>zz]], opts(""))
 map('n', '<C-d>', [[<C-d>zz]], opts(""))
 
-map('n', 'j', [[gj]], opts(""))
-map('n', 'k', [[gk]], opts(""))
+map('n', 'j', [[v:count == 0 ? 'gj' : 'j']], { expr = true, silent = true })
+map('n', 'k', [[v:count == 0 ? 'gk' : 'k']], { expr = true, silent = true })
 
 -- Next/prev search result and center + open folds
 map('n', 'n', [[nzzzv]], opts(""))
 map('n', 'N', [[Nzzzv]], opts(""))
 
 -- Paste over selection without yanking it
-map('v', 'p', [["_dP]], opts("Paste over selection without yanking it"))
+map('x', 'p', [["_dP]], opts("Paste over selection without yanking it"))
 
 -- Move selected lines down/up in visual mode
-map('v', 'J', ":m '>+1<CR>gv=gv", opts("Move selected lines down"))
-map('v', 'K', ":m '<-2<CR>gv=gv", opts("Move selected lines up"))
+map('x', 'J', ":m '>+1<CR>gv=gv", opts("Move selected lines down"))
+map('x', 'K', ":m '<-2<CR>gv=gv", opts("Move selected lines up"))
 
 -- Join lines without moving the cursor
 map('n', 'J', "mzJ`z", opts("Join lines without moving the cursor"))
 
 -- System clipboard
 map('n', '<leader>y', '"+y', opts("Yank to System Clipboard"))
-map('v', '<leader>y', '"+y', opts("Yank to System Clipboard"))
+map('x', '<leader>y', '"+y', opts("Yank to System Clipboard"))
 map("n", "<leader>p", '"+p', opts("Paste from System Clipboard"))
 map("n", "<leader>P", '"+P', opts("Paste from System Clipboard"))
-map("v", "<leader>p", '"+p', opts("Paste from System Clipboard"))
-map("v", "<leader>P", '"+P', opts("Paste from System Clipboard"))
+map("x", "<leader>p", '"+p', opts("Paste from System Clipboard"))
+map("x", "<leader>P", '"+P', opts("Paste from System Clipboard"))
 
 -- Disable accidental Q (Ex mode)
 map('n', 'Q', "<nop>", opts(""))
@@ -202,8 +220,13 @@ map('n', '<leader>vf', function ()
   if not node then return end
 
   while node do
-    local type = node:type()
-    if type:find("function") or type:find("method") then
+    local t = node:type()
+    if (t:find("function") or t:find("method"))
+      and not t:find("call")
+      and not t:find("declarator")
+      and not t:find("signature")
+      and not t:find("index")
+    then
       break
     end
     node = node:parent()
@@ -212,6 +235,13 @@ map('n', '<leader>vf', function ()
   if not node then return end
 
   local start_row, start_col, end_row, end_col = node:range()
+  if end_col == 0 then
+    end_row = math.max(start_row, end_row - 1)
+    local line = vim.api.nvim_buf_get_lines(0, end_row, end_row + 1, false)[1] or ""
+    end_col = math.max(0, #line - 1)
+  else
+    end_col = end_col - 1
+  end
 
   vim.api.nvim_win_set_cursor(0, { start_row + 1, start_col })
   vim.cmd("normal! v")

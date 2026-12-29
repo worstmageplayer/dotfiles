@@ -127,19 +127,25 @@ vim.api.nvim_create_autocmd("VimEnter", {
 
     render(splash, win)
 
-    vim.api.nvim_create_autocmd("VimResized", {
+    vim.api.nvim_create_autocmd({ "VimResized", "WinResized" }, {
       group = group,
       buffer = splash,
       callback = function()
-        render(splash, win)
+        if vim.api.nvim_win_is_valid(win) and vim.api.nvim_buf_is_valid(splash) then
+          render(splash, win)
+        end
       end,
     })
 
-    vim.api.nvim_create_autocmd("BufWinLeave", {
+    local restored = false
+    vim.api.nvim_create_autocmd({ "BufWinLeave", "BufWipeout" }, {
       group = group,
       buffer = splash,
-      once = true,
       callback = function()
+        if restored then
+          return
+        end
+        restored = true
         if vim.api.nvim_win_is_valid(win) then
           for opt, val in pairs(saved) do
             vim.api.nvim_set_option_value(opt, val, { win = win, scope = "local" })

@@ -23,11 +23,11 @@ require("gitsigns").setup({
 
     map("n", "<leader>hp", gs.preview_hunk_inline, "Preview git hunk")
     map("n", "<leader>hs", gs.stage_hunk, "Stage git hunk")
-    map("v", "<leader>hs", function()
+    map("x", "<leader>hs", function()
       gs.stage_hunk({ vim.fn.line("."), vim.fn.line("v") })
     end, "Stage git hunk")
     map("n", "<leader>hr", gs.reset_hunk, "Reset git hunk")
-    map("v", "<leader>hr", function()
+    map("x", "<leader>hr", function()
       gs.reset_hunk({ vim.fn.line("."), vim.fn.line("v") })
     end, "Reset git hunk")
     map("n", "<leader>hb", function()

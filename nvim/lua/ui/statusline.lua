@@ -89,7 +89,7 @@ local function git_and_diag(buf)
 
   local gs = vim.b[buf].gitsigns_status_dict
   if gs and gs.head and gs.head ~= "" then
-    local git_parts = { "%#StBlock# " .. gs.head }
+    local git_parts = { "%#StBlock# " .. gs.head:gsub("%%", "%%%%") }
     if gs.added and gs.added > 0 then
       table.insert(git_parts, "%#StGitAdd#+" .. gs.added)
     end
@@ -139,13 +139,15 @@ function M.render()
   end
 
   local name = buffer_name(buf):gsub("%%", "%%%%")
-  local is_special = vim.bo[buf].buftype ~= ""
-  local mod = (not is_special and vim.bo[buf].modified) and "%#StModified# ●" or ""
+  local bt = vim.bo[buf].buftype
+  local can_modify = bt == "" or bt == "acwrite"
+  local is_special = bt ~= ""
+  local mod = (can_modify and vim.bo[buf].modified) and "%#StModified# ●" or ""
   local ro = (not is_special and (vim.bo[buf].readonly or not vim.bo[buf].modifiable)) and "%#StReadonly# " or ""
 
   if win ~= vim.api.nvim_get_current_win() then
-    local inact_mod = (not is_special and vim.bo[buf].modified) and " ●" or ""
-    return "%#StInactive# " .. name .. inact_mod .. "%=%l:%c "
+    local inact_mod = (can_modify and vim.bo[buf].modified) and " ●" or ""
+    return "%#StInactive# %<" .. name .. inact_mod .. "%=%l:%c "
   end
 
   local raw_mode = vim.api.nvim_get_mode().mode
@@ -154,7 +156,7 @@ function M.render()
   return table.concat({
     "%#", m.hl, "# ", m.label, " ",
     git_and_diag(buf),
-    "%#StFile# ", name, mod, ro, " ",
+    "%<%#StFile# ", name, mod, ro, " ",
     "%=",
     "%#StBlock# %l:%c ",
     "%#", m.hl, "# %3P ",

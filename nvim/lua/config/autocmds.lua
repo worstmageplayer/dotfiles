@@ -7,12 +7,20 @@ vim.api.nvim_create_autocmd("TextYankPost", {
   end,
 })
 
+local skip_trim_ft = {
+  markdown = true,
+  diff = true,
+}
+
 vim.api.nvim_create_autocmd("BufWritePre", {
   group = user_group,
   pattern = "*",
   callback = function()
+    if vim.bo.buftype ~= "" or not vim.bo.modifiable or vim.bo.binary or skip_trim_ft[vim.bo.filetype] then
+      return
+    end
     local save = vim.fn.winsaveview()
-    vim.cmd([[%s/\s\+$//e]])
+    vim.cmd([[keepjumps %s/\s\+$//e]])
     vim.fn.winrestview(save)
   end,
 })

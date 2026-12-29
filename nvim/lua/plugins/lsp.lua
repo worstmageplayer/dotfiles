@@ -1,12 +1,14 @@
 local servers = {
   lua_ls = {
-    on_init = function(client, _)
-      local path = vim.fn.getcwd()
-      if vim.uv.fs_stat(path .. "/.luarc.json") or vim.uv.fs_stat(path .. "/.luarc.jsonc") then
+    before_init = function(params, config)
+      local path = (params.workspaceFolders and params.workspaceFolders[1] and vim.uri_to_fname(params.workspaceFolders[1].uri))
+        or params.rootPath
+        or vim.fn.getcwd()
+      if path and (vim.uv.fs_stat(path .. "/.luarc.json") or vim.uv.fs_stat(path .. "/.luarc.jsonc")) then
         return
       end
 
-      client.config.settings.Lua = vim.tbl_deep_extend("force", client.config.settings.Lua, {
+      config.settings.Lua = vim.tbl_deep_extend("force", config.settings.Lua or {}, {
         runtime = { version = "LuaJIT" },
         workspace = {
           checkThirdParty = false,
@@ -25,7 +27,6 @@ local servers = {
   },
 
   rust_analyzer = {
-    root_markers = { "Cargo.toml" },
     settings = {
       ["rust-analyzer"] = {
         check = { command = "clippy" },
@@ -36,7 +37,8 @@ local servers = {
   },
 }
 
-local capabilities = require("blink.cmp").get_lsp_capabilities()
+local ok_blink, blink = pcall(require, "blink.cmp")
+local capabilities = ok_blink and blink.get_lsp_capabilities() or vim.lsp.protocol.make_client_capabilities()
 
 for server, config in pairs(servers) do
   config.capabilities = vim.tbl_deep_extend("force", capabilities, config.capabilities or {})
@@ -64,8 +66,8 @@ vim.api.nvim_create_autocmd("LspAttach", {
     map("n", "gd", vim.lsp.buf.definition, "Go to definition")
     map("n", "gD", vim.lsp.buf.declaration, "Go to declaration")
     map("n", "gl", vim.diagnostic.open_float, "Line diagnostics")
-    map({ "n", "v" }, "<leader>ca", vim.lsp.buf.code_action, "LSP code action")
-    map({ "n", "v" }, "<leader>cf", function()
+    map({ "n", "x" }, "<leader>ca", vim.lsp.buf.code_action, "LSP code action")
+    map({ "n", "x" }, "<leader>cf", function()
       vim.lsp.buf.format({ bufnr = buf, async = true })
     end, "Format buffer")
   end,
